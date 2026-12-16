@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>現場写真カメラ</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#222;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;overflow:hidden}
+button{font-family:inherit}
+#stage{position:fixed;left:0;right:0;top:0;bottom:calc(110px + env(safe-area-inset-bottom));overflow:hidden;background:#000}
+#video{position:absolute;background:#111}
+#ov{position:absolute;touch-action:none;cursor:move}
+#ov canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+#topbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;z-index:5}
+.tb{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:22px;padding:10px 16px;font-size:16px;font-weight:bold}
+#bottom{position:fixed;left:0;right:0;bottom:0;height:calc(110px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:space-around;background:#000}
+#shutter{width:76px;height:76px;border-radius:50%;background:#fff;border:6px solid #888;box-shadow:0 0 0 3px #fff}
+#shutter:active{background:#ddd}
+.sz{width:56px;height:56px;border-radius:50%;background:#333;color:#fff;border:none;font-size:13px;font-weight:bold;line-height:1.2}
+#msg{position:absolute;left:16px;right:16px;top:40%;color:#fff;text-align:center;font-size:16px;line-height:1.7;display:none}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal{position:fixed;inset:0;background:#f4f4f2;z-index:20;display:none;flex-direction:column}
+.modal.on{display:flex}
+.mhead{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#1e5638;color:#fff;font-size:18px}
+.mhead button{background:#fff;color:#1e5638;border:none;border-radius:8px;padding:9px 18px;font-size:16px;font-weight:bold}
+.mbody{flex:1;overflow-y:auto;padding:12px 14px calc(40px + env(safe-area-inset-bottom))}
+#editPrev{width:100%;display:block;margin:0 auto 6px;max-width:420px}
+.fl{font-size:14px;font-weight:bold;color:#1e5638;margin:14px 0 4px}
+.fw{display:flex;gap:6px}
+.fw input,.fw textarea{flex:1;font-size:17px;padding:10px;border:1px solid #aaa;border-radius:8px;background:#fff;font-family:inherit}
+.fw textarea{resize:none}
+.clr{width:44px;border:1px solid #aaa;border-radius:8px;background:#fff;font-size:18px;color:#666}
+.sug{display:none;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:190px;overflow-y:auto}
+.sug.on{display:flex}
+.sug button{border:1px solid #1e5638;background:#fff;color:#1e5638;border-radius:16px;padding:7px 12px;font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.sug button.cm{background:#e7f1ea}
+.sug .none{font-size:13px;color:#888}
+.note{font-size:12px;color:#666;margin-top:4px;line-height:1.6}
+#pv{position:fixed;inset:0;background:#000;z-index:30;display:none;flex-direction:column}
+#pv.on{display:flex}
+#pvImg{flex:1;min-height:0;object-fit:contain;width:100%}
+#pvBar{display:flex;gap:12px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));background:#000}
+#pvBar button{flex:1;padding:16px;font-size:18px;font-weight:bold;border-radius:10px;border:none}
+#retake{background:#555;color:#fff}
+#save{background:#2c7a4b;color:#fff}
+#pvInfo{color:#ccc;text-align:center;font-size:13px;padding:6px}
+.row{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #ddd;border-radius:10px;padding:12px;margin-top:8px;font-size:16px}
+.row select,.row input[type=text]{font-size:15px;padding:6px}
+.sw{width:52px;height:30px;appearance:none;-webkit-appearance:none;background:#bbb;border-radius:15px;position:relative;transition:.2s}
+.sw:checked{background:#2c7a4b}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw:checked::after{left:25px}
+.sec{font-weight:bold;color:#1e5638;margin:20px 0 4px;font-size:15px}
+.btn2{background:#1e5638;color:#fff;border:none;border-radius:8px;padding:10px 14px;font-size:15px;font-weight:bold}
+#hlist div{display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:1px solid #eee;padding:8px 10px;font-size:15px;word-break:break-all}
+#hlist button{border:none;background:#c0392b;color:#fff;border-radius:6px;padding:6px 10px;margin-left:8px;flex-shrink:0}
+#toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;z-index:50;display:none;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <video id="video" playsinline muted autoplay></video>
+  <div id="ov"><canvas id="ovc"></canvas></div>
+  <div id="msg"></div>
+</div>
+
+<div id="topbar">
+  <button class="tb" id="btnSet">⚙ 設定</button>
+  <button class="tb" id="btnEdit">✎ 黒板の入力</button>
+</div>
+
+<div id="bottom">
+  <button class="sz" id="btnSmall">黒板<br>小さく</button>
+  <button id="shutter" aria-label="撮影"></button>
+  <button class="sz" id="btnBig">黒板<br>大きく</button>
+</div>
+<div id="flash"></div>
+
+<!-- 黒板の入力 -->
+<div class="modal" id="edit">
+  <div class="mhead"><b>黒板の入力</b><button id="editDone">決定</button></div>
+  <div class="mbody">
+    <canvas id="editPrev"></canvas>
+    <div class="fl">工事名</div>
+    <div class="fw"><input id="f_koji" data-k="koji" autocomplete="off"><button class="clr" data-k="koji">×</button></div>
+    <div class="sug" id="s_koji"></div>
+    <div class="fl">工種</div>
+    <div class="fw"><input id="f_kosyu" data-k="kosyu" autocomplete="off"><button class="clr" data-k="kosyu">×</button></div>
+    <div class="sug" id="s_kosyu"></div>
+    <div class="fl">測点</div>
+    <div class="fw"><input id="f_sokuten" data-k="sokuten" autocomplete="off"><button class="clr" data-k="sokuten">×</button></div>
+    <div class="sug" id="s_sokuten"></div>
+    <div class="fl">施工内容</div>
+    <div class="fw"><textarea id="f_naiyo" data-k="naiyo" rows="3"></textarea><button class="clr" data-k="naiyo">×</button></div>
+    <div class="sug" id="s_naiyo"></div>
+    <div class="note">改行すると黒板でも改行されます。文字が多いと自動で小さくなります。</div>
+    <div id="sekoBlock">
+      <div class="fl">施工者</div>
+      <div class="fw"><input id="f_seko" data-k="seko" autocomplete="off"><button class="clr" data-k="seko">×</button></div>
+      <div class="sug" id="s_seko"></div>
+    </div>
+    <div class="note" style="margin-top:14px">撮影日は撮影した日が自動で入ります。<br>緑色の候補は会社共通の候補です。</div>
+  </div>
+</div>
+
+<!-- 設定 -->
+<div class="modal" id="setm">
+  <div class="mhead"><b>設定</b><button id="setDone">閉じる</button></div>
+  <div class="mbody">
+    <div class="sec">黒板</div>
+    <div class="row"><span>施工者の欄を表示</span><input type="checkbox" class="sw" id="o_seko"></div>
+    <div class="row"><span>撮影日の書き方</span>
+      <select id="o_wareki"><option value="0">2026年12月16日</option><option value="1">令和8年12月16日</option></select></div>
+    <div class="row"><span>黒板の位置</span><button class="btn2" id="o_reset">左下に戻す</button></div>
+
+    <div class="sec">保存</div>
+    <div class="row"><span>保存のしかた</span>
+      <select id="o_save"><option value="auto">自動（おすすめ）</option><option value="share">共有メニュー</option><option value="dl">ダウンロード</option></select></div>
+    <div class="note">うまく保存できない機種のときだけ変えてください。</div>
+
+    <div class="sec">会社共通の候補</div>
+    <div class="row" style="display:block">
+      <div style="font-size:14px;margin-bottom:6px">候補表（Googleスプレッドシート）のURL</div>
+      <input type="text" id="o_url" style="width:100%" placeholder="https://docs.google.com/spreadsheets/d/...">
+      <div style="margin-top:8px;display:flex;align-items:center;gap:10px">
+        <button class="btn2" id="o_load">読み込む</button><span id="o_stat" style="font-size:13px;color:#555"></span>
+      </div>
+    </div>
+
+    <div class="sec">自分の入力履歴の整理</div>
+    <div class="row"><span>項目</span>
+      <select id="o_field"><option value="koji">工事名</option><option value="kosyu">工種</option><option value="sokuten">測点</option><option value="naiyo">施工内容</option><option value="seko">施工者</option></select></div>
+    <div id="hlist" style="margin-top:6px"></div>
+    <div class="note" style="margin-top:16px">現場写真カメラ ver1.0</div>
+  </div>
+</div>
+
+<!-- 撮影後の確認 -->
+<div id="pv">
+  <img id="pvImg" alt="">
+  <div id="pvInfo">黒板あり・元写真（黒板なし）の2枚を保存します</div>
+  <div id="pvBar"><button id="retake">撮り直し</button><button id="save">保存する</button></div>
+</div>
+<div id="toast"></div>
+
+<script>
+// ===== 会社共通の候補表URL（配布前にここへ入れておくと、各自の設定が不要になります）=====
+const DEFAULT_COMMON_URL = '';
+
+const FIELDS = ['koji','kosyu','sokuten','naiyo','seko'];
+const CSV_HEAD = {'工事名':'koji','工種':'kosyu','測点':'sokuten','施工内容':'naiyo','施工者':'seko'};
+const $ = id => document.getElementById(id);
+const load = (k,d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch(e){ return d; } };
+const store = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+
+let st   = Object.assign({koji:'',kosyu:'',sokuten:'',naiyo:'',seko:'',bx:null,by:null,bw:0.5}, load('gc_state',{}));
+let opt  = Object.assign({showSeko:true, wareki:false, saveMode:'auto', commonUrl:''}, load('gc_opt',{}));
+let hist = Object.assign({koji:[],kosyu:[],sokuten:[],naiyo:[],seko:[]}, load('gc_hist',{}));
+let common = Object.assign({koji:[],kosyu:[],sokuten:[],naiyo:[],seko:[]}, load('gc_common',{}));
+let commonAt = load('gc_common_at','');
+const saveSt = () => store('gc_state', st);
+
+const video = $('video'), stage = $('stage'), ov = $('ov'), ovc = $('ovc');
+let vw = 0, vh = 0, disp = {x:0,y:0,w:0,h:0};
+let stream = null;
+
+// ===== 日付 =====
+function dateStr(d){
+  const y=d.getFullYear(), m=d.getMonth()+1, dd=d.getDate();
+  if (opt.wareki) return `令和${y-2018}年${m}月${dd}日`;
+  return `${y}年${m}月${dd}日`;
+}
+const p2 = n => String(n).padStart(2,'0');
+
+// ===== 黒板の描画 =====
+const FONT = s => `bold ${s}px "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif`;
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function line(ctx,x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
+function fitText(ctx,text,x,ym,maxW,size){
+  if(!text) return;
+  let s=size; ctx.font=FONT(s); let w=ctx.measureText(text).width;
+  if(w>maxW){ s=Math.max(size*0.72, size*maxW/w); ctx.font=FONT(s); w=ctx.measureText(text).width; }
+  ctx.save(); ctx.textBaseline='middle'; ctx.translate(x,ym);
+  if(w>maxW) ctx.scale(maxW/w,1);
+  ctx.fillText(text,0,0); ctx.restore();
+}
+function wrap(ctx,text,w){
+  const out=[];
+  for(const para of String(text).split('\n')){
+    let cur='';
+    for(const ch of para){
+      if(ctx.measureText(cur+ch).width>w && cur){ out.push(cur); cur=ch; } else cur+=ch;
+    }
+    out.push(cur);
+  }
+  return out;
+}
+function drawWrapped(ctx,text,x,y,w,h,maxS){
+  if(!text) return;
+  let s=maxS, lines;
+  for(;;){
+    ctx.font=FONT(s); lines=wrap(ctx,text,w);
+    if(lines.length*s*1.3<=h || s<=maxS*0.3) break;
+    s*=0.92;
+  }
+  const lh=s*1.3, n=Math.max(1,Math.floor(h/lh));
+  ctx.textBaseline='top';
+  lines.slice(0,n).forEach((L,i)=>ctx.fillText(L,x,y+i*lh+s*0.1));
+}
+function drawBoard(ctx,X,Y,W,d){
+  const H=W*0.75;
+  ctx.save();
+  rr(ctx,X,Y,W,H,W*0.015); ctx.fillStyle='#b9bdc2'; ctx.fill();
+  const t=W*0.022, ix=X+t, iy=Y+t, iw=W-2*t, ih=H-2*t;
+  const g=ctx.createLinearGradient(ix,iy,ix+iw,iy+ih); g.addColorStop(0,'#24603f'); g.addColorStop(1,'#1b4f33');
+  ctx.fillStyle=g; ctx.fillRect(ix,iy,iw,ih);
+  const p=iw*0.035, lw=Math.max(1,W*0.0045);
+  ctx.strokeStyle='#efefe6'; ctx.lineWidth=lw; ctx.fillStyle='#f7f7f0';
+  const rowH=ih*0.115, tx=ix+p, tw=iw-2*p, labW=tw*0.2, ty=iy+p, fs=rowH*0.6;
+  // 上3行
+  ctx.strokeRect(tx,ty,tw,rowH*3);
+  line(ctx,tx,ty+rowH,tx+tw,ty+rowH); line(ctx,tx,ty+rowH*2,tx+tw,ty+rowH*2);
+  line(ctx,tx+labW,ty,tx+labW,ty+rowH*3);
+  const labs=['工事名','工　種','測　点'], vals=[d.koji,d.kosyu,d.sokuten];
+  for(let i=0;i<3;i++){
+    fitText(ctx,labs[i],tx+labW*0.1,ty+rowH*(i+0.52),labW*0.8,fs);
+    fitText(ctx,vals[i],tx+labW+p*0.5,ty+rowH*(i+0.52),tw-labW-p,fs);
+  }
+  // 最下行
+  const by=iy+ih-p-rowH, half=d.showSeko?tw*0.5:tw;
+  ctx.strokeRect(tx,by,tw,rowH);
+  line(ctx,tx+labW,by,tx+labW,by+rowH);
+  fitText(ctx,'撮影日',tx+labW*0.1,by+rowH*0.52,labW*0.8,fs);
+  fitText(ctx,d.date,tx+labW+p*0.4,by+rowH*0.52,half-labW-p*0.8,fs);
+  if(d.showSeko){
+    line(ctx,tx+half,by,tx+half,by+rowH);
+    line(ctx,tx+half+labW,by,tx+half+labW,by+rowH);
+    fitText(ctx,'施工者',tx+half+labW*0.1,by+rowH*0.52,labW*0.8,fs);
+    fitText(ctx,d.seko,tx+half+labW+p*0.4,by+rowH*0.52,half-labW-p*0.8,fs);
+  }
+  // 施工内容（測点の下の余白）
+  const cy=ty+rowH*3+p*0.6, ch=by-p*0.6-cy;
+  drawWrapped(ctx,d.naiyo,tx+p*0.4,cy,tw-p*0.8,ch,fs);
+  ctx.restore();
+}
+function boardData(date){
+  return {koji:st.koji,kosyu:st.kosyu,sokuten:st.sokuten,naiyo:st.naiyo,seko:st.seko,showSeko:opt.showSeko,date:dateStr(date||new Date())};
+}
+
+// ===== 黒板の位置（写真に対する割合で保持）=====
+function clampBoard(){
+  if(!vw) return;
+  const m=Math.min(vw,vh);
+  st.bw=Math.min(Math.max(st.bw,0.2),Math.min(1, vw/m, (vh/m)/0.75));
+  const fw=st.bw*m/vw, fh=st.bw*m*0.75/vh;
+  if(st.bx===null||st.by===null){ st.bx=0.03*m/vw; st.by=1-fh-0.03*m/vh; }
+  st.bx=Math.min(Math.max(st.bx,0),1-fw);
+  st.by=Math.min(Math.max(st.by,0),1-fh);
+}
+function layout(){
+  vw=video.videoWidth; vh=video.videoHeight;
+  if(!vw){ ov.style.display='none'; return; }
+  const r=stage.getBoundingClientRect(), s=Math.min(r.width/vw,r.height/vh);
+  disp={w:vw*s,h:vh*s,x:(r.width-vw*s)/2,y:(r.height-vh*s)/2};
+  Object.assign(video.style,{left:disp.x+'px',top:disp.y+'px',width:disp.w+'px',height:disp.h+'px'});
+  ov.style.display='block';
+  placeBoard();
+}
+function placeBoard(){
+  if(!vw) return;
+  clampBoard();
+  const m=Math.min(disp.w,disp.h), w=st.bw*m, h=w*0.75, dpr=window.devicePixelRatio||1;
+  Object.assign(ov.style,{left:(disp.x+st.bx*disp.w)+'px',top:(disp.y+st.by*disp.h)+'px',width:w+'px',height:h+'px'});
+  ovc.width=Math.round(w*dpr); ovc.height=Math.round(h*dpr);
+  const ctx=ovc.getContext('2d'); ctx.clearRect(0,0,ovc.width,ovc.height);
+  drawBoard(ctx,0,0,ovc.width,boardData());
+}
+
+// 指で移動・2本指で拡大縮小
+const ptrs=new Map();
+ov.addEventListener('pointerdown',e=>{ov.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});});
+ov.addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId)) return;
+  const prev=[...ptrs.values()].map(o=>({...o}));
+  const prevMid=mid(prev), prevDist=dist(prev);
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const cur=[...ptrs.values()], cm=mid(cur);
+  if(cur.length>=2){
+    const cd=dist(cur); if(prevDist>0){
+      const oldW=st.bw; st.bw*=cd/prevDist; clampBoard();
+      // 中心を保つ
+      const m=Math.min(vw,vh), dw=(st.bw-oldW)*m;
+      st.bx-=dw/2/vw; st.by-=dw*0.75/2/vh;
+    }
+  }
+  st.bx+=(cm.x-prevMid.x)/disp.w; st.by+=(cm.y-prevMid.y)/disp.h;
+  placeBoard();
+});
+const endPtr=e=>{ptrs.delete(e.pointerId);saveSt();};
+ov.addEventListener('pointerup',endPtr); ov.addEventListener('pointercancel',endPtr);
+function mid(a){const n=a.length;return{x:a.reduce((s,o)=>s+o.x,0)/n,y:a.reduce((s,o)=>s+o.y,0)/n};}
+function dist(a){return a.length<2?0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);}
+function resize(f){
+  if(!vw) return;
+  const m=Math.min(vw,vh), oldW=st.bw; st.bw*=f; clampBoard();
+  const dw=(st.bw-oldW)*m; st.by-=dw*0.75/vh; // 下端をそろえる
+  placeBoard(); saveSt();
+}
+$('btnBig').onclick=()=>resize(1.15);
+$('btnSmall').onclick=()=>resize(1/1.15);
+
+// ===== カメラ =====
+function showMsg(t){const m=$('msg');m.innerHTML=t;m.style.display=t?'block':'none';}
+async function startCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    showMsg('このページではカメラが使えません。<br>https:// で始まるアドレスから開いてください。'); return;
+  }
+  try{
+    if(stream) stream.getTracks().forEach(t=>t.stop());
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}}});
+    video.srcObject=stream; await video.play().catch(()=>{});
+    showMsg('');
+  }catch(e){
+    showMsg('カメラを起動できませんでした。<br>カメラの使用を「許可」してください。<br><small>（'+e.name+'）</small>');
+  }
+}
+video.addEventListener('loadedmetadata',layout);
+video.addEventListener('resize',layout);
+window.addEventListener('resize',()=>setTimeout(layout,200));
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible' && (!stream || stream.getVideoTracks().every(t=>t.readyState==='ended'))) startCam();
+});
+
+// ===== 撮影 =====
+let shot=null; // {board:Blob, orig:Blob, time:Date}
+const toBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',0.92));
+$('shutter').onclick=async()=>{
+  if(!vw){ toast('カメラが準備できていません'); return; }
+  const f=$('flash'); f.style.transition='none'; f.style.opacity=0.8;
+  requestAnimationFrame(()=>{f.style.transition='opacity .3s';f.style.opacity=0;});
+  const time=new Date(), c=document.createElement('canvas'); c.width=vw; c.height=vh;
+  const ctx=c.getContext('2d'); ctx.drawImage(video,0,0,vw,vh);
+  const orig=await toBlob(c);
+  clampBoard();
+  drawBoard(ctx,st.bx*vw,st.by*vh,st.bw*Math.min(vw,vh),boardData(time));
+  const board=await toBlob(c);
+  shot={board,orig,time};
+  if($('pvImg').src) URL.revokeObjectURL($('pvImg').src);
+  $('pvImg').src=URL.createObjectURL(board);
+  $('pv').classList.add('on');
+};
+$('retake').onclick=()=>{$('pv').classList.remove('on');shot=null;};
+
+function fileBase(t){
+  const k=(st.kosyu||'').replace(/[\\/:*?"<>|\s]/g,'').slice(0,20);
+  return `${t.getFullYear()}${p2(t.getMonth()+1)}${p2(t.getDate())}_${p2(t.getHours())}${p2(t.getMinutes())}${p2(t.getSeconds())}`+(k?'_'+k:'');
+}
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+$('save').onclick=async()=>{
+  if(!shot) return;
+  const b=fileBase(shot.time);
+  const files=[new File([shot.board],b+'_黒板あり.jpg',{type:'image/jpeg'}),new File([shot.orig],b+'_元写真.jpg',{type:'image/jpeg'})];
+  let mode=opt.saveMode;
+  if(mode==='auto') mode=isIOS?'share':'dl';
+  if(mode==='share' && navigator.canShare && navigator.canShare({files})){
+    try{ await navigator.share({files}); done(); }
+    catch(e){ if(e.name!=='AbortError') toast('保存できませんでした：'+e.name); }
+    return;
+  }
+  for(const f of files){
+    const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    await new Promise(r=>setTimeout(r,600));
+  }
+  done();
+};
+function done(){
+  addHistory(); $('pv').classList.remove('on'); shot=null; toast('2枚保存しました');
+}
+
+// ===== 候補 =====
+function addHistory(){
+  for(const k of FIELDS){
+    if(k==='seko'&&!opt.showSeko) continue;
+    const v=(st[k]||'').trim(); if(!v) continue;
+    hist[k]=[v,...hist[k].filter(x=>x!==v)].slice(0,100);
+  }
+  store('gc_hist',hist);
+}
+function candidates(k){
+  const h=hist[k]||[], c=(common[k]||[]).filter(x=>!h.includes(x));
+  return h.map(v=>({v,cm:false})).concat(c.map(v=>({v,cm:true})));
+}
+function showSug(k,filter){
+  const box=$('s_'+k), q=filter?(st[k]||'').trim():'';
+  let list=candidates(k);
+  if(q) list=list.filter(o=>o.v.includes(q)&&o.v!==q);
+  else list=list.filter(o=>o.v!==(st[k]||'').trim());
+  box.innerHTML='';
+  if(!list.length){ box.innerHTML='<span class="none">'+(q?'一致する候補はありません':'候補はまだありません（入力して保存すると次から出ます）')+'</span>'; }
+  list.slice(0,40).forEach(o=>{
+    const b=document.createElement('button'); b.type='button'; b.textContent=o.v.replace(/\n/g,' ／ '); if(o.cm) b.className='cm';
+    b.addEventListener('pointerdown',e=>e.preventDefault());
+    b.addEventListener('click',()=>{ st[k]=o.v; $('f_'+k).value=o.v; saveSt(); drawEditPrev(); box.classList.remove('on'); });
+    box.appendChild(b);
+  });
+  box.classList.add('on');
+}
+FIELDS.forEach(k=>{
+  const el=$('f_'+k);
+  el.addEventListener('focus',()=>showSug(k));
+  el.addEventListener('blur',()=>setTimeout(()=>$('s_'+k).classList.remove('on'),150));
+  el.addEventListener('input',()=>{ st[k]=el.value; saveSt(); drawEditPrev(); showSug(k,true); });
+});
+document.querySelectorAll('.clr').forEach(b=>{
+  b.addEventListener('pointerdown',e=>e.preventDefault());
+  b.onclick=()=>{const k=b.dataset.k; st[k]=''; $('f_'+k).value=''; saveSt(); drawEditPrev(); $('f_'+k).focus(); showSug(k);};
+});
+
+// ===== 黒板の入力画面 =====
+function drawEditPrev(){
+  const c=$('editPrev'), w=Math.min(c.parentElement.clientWidth-28,420), dpr=window.devicePixelRatio||1;
+  c.style.width=w+'px'; c.style.height=(w*0.75)+'px';
+  c.width=Math.round(w*dpr); c.height=Math.round(w*0.75*dpr);
+  drawBoard(c.getContext('2d'),0,0,c.width,boardData());
+}
+$('btnEdit').onclick=()=>{
+  FIELDS.forEach(k=>$('f_'+k).value=st[k]||'');
+  $('sekoBlock').style.display=opt.showSeko?'block':'none';
+  $('edit').classList.add('on'); drawEditPrev();
+};
+$('editDone').onclick=()=>{ document.activeElement&&document.activeElement.blur(); $('edit').classList.remove('on'); placeBoard(); };
+
+// ===== 設定 =====
+$('btnSet').onclick=()=>{
+  $('o_seko').checked=opt.showSeko; $('o_wareki').value=opt.wareki?'1':'0'; $('o_save').value=opt.saveMode;
+  $('o_url').value=opt.commonUrl||DEFAULT_COMMON_URL; showStat(); renderHist();
+  $('setm').classList.add('on');
+};
+$('setDone').onclick=()=>{ $('setm').classList.remove('on'); placeBoard(); };
+$('o_seko').onchange=e=>{opt.showSeko=e.target.checked;store('gc_opt',opt);};
+$('o_wareki').onchange=e=>{opt.wareki=e.target.value==='1';store('gc_opt',opt);};
+$('o_save').onchange=e=>{opt.saveMode=e.target.value;store('gc_opt',opt);};
+$('o_reset').onclick=()=>{st.bx=null;st.by=null;st.bw=0.5;saveSt();toast('黒板を左下に戻しました');};
+$('o_field').onchange=renderHist;
+function renderHist(){
+  const k=$('o_field').value, box=$('hlist'); box.innerHTML='';
+  if(!hist[k].length){box.innerHTML='<div style="color:#888">履歴はありません</div>';return;}
+  hist[k].forEach(v=>{
+    const d=document.createElement('div'), s=document.createElement('span'), b=document.createElement('button');
+    s.textContent=v.replace(/\n/g,' ／ '); b.textContent='削除';
+    b.onclick=()=>{ if(!confirm('「'+s.textContent+'」を候補から削除します。よろしいですか？'))return; hist[k]=hist[k].filter(x=>x!==v); store('gc_hist',hist); renderHist(); };
+    d.append(s,b); box.appendChild(d);
+  });
+}
+
+// ===== 会社共通の候補（Googleスプレッドシート）=====
+function toCsvUrl(u){
+  u=(u||'').trim(); if(!u) return '';
+  const m=u.match(/docs\.google\.com\/spreadsheets\/d\/([^/]+)/);
+  if(m && !/\/d\/e\//.test(u)){
+    const g=u.match(/[#&?]gid=(\d+)/);
+    return `https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv`+(g?'&gid='+g[1]:'');
+  }
+  return u;
+}
+function parseCSV(t){
+  const rows=[]; let row=[], cur='', q=false;
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){ row.push(cur); cur=''; }
+    else if(c==='\n'){ row.push(cur); rows.push(row); row=[]; cur=''; }
+    else if(c!=='\r') cur+=c;
+  }
+  if(cur||row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
+async function loadCommon(manual){
+  const url=toCsvUrl(opt.commonUrl||DEFAULT_COMMON_URL);
+  if(!url){ if(manual) toast('URLが入っていません'); return; }
+  try{
+    const res=await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(res.status);
+    const rows=parseCSV(await res.text()); if(!rows.length) throw new Error('空');
+    const map=rows[0].map(h=>CSV_HEAD[h.trim()]||null);
+    if(!map.some(Boolean)) throw new Error('見出し');
+    const nc={koji:[],kosyu:[],sokuten:[],naiyo:[],seko:[]};
+    rows.slice(1).forEach(r=>r.forEach((v,i)=>{const k=map[i];v=(v||'').trim();if(k&&v&&!nc[k].includes(v))nc[k].push(v);}));
+    common=nc; store('gc_common',common);
+    const d=new Date(); commonAt=`${d.getMonth()+1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; store('gc_common_at',commonAt);
+    showStat(); if(manual) toast('共通の候補を読み込みました');
+  }catch(e){
+    showStat(); if(manual) toast(e.message==='見出し'?'1行目の見出し（工事名・工種…）が見つかりません':'読み込めませんでした（共有設定を確認）');
+  }
+}
+function showStat(){
+  const n=FIELDS.reduce((s,k)=>s+(common[k]||[]).length,0);
+  $('o_stat').textContent=n?`${n}件（${commonAt}に更新）`:'未読み込み';
+}
+$('o_load').onclick=()=>{ opt.commonUrl=$('o_url').value.trim(); store('gc_opt',opt); loadCommon(true); };
+
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200);}
+
+startCam();
+loadCommon(false);
+</script>
+</body>
+</html>
