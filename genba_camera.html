@@ -11,7 +11,8 @@
 html,body{margin:0;height:100%;background:#000;color:#222;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;overflow:hidden}
 button{font-family:inherit}
 #stage{position:fixed;left:0;right:0;top:0;bottom:calc(110px + env(safe-area-inset-bottom));overflow:hidden;background:#000}
-#video{position:absolute;background:#111}
+#frame{position:absolute;overflow:hidden;background:#111}
+#video{position:absolute}
 #ov{position:absolute;touch-action:none;cursor:move}
 #ov canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
 #topbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;z-index:5}
@@ -79,7 +80,7 @@ button{font-family:inherit}
 <body>
 
 <div id="stage">
-  <video id="video" playsinline muted autoplay></video>
+  <div id="frame"><video id="video" playsinline muted autoplay></video></div>
   <div id="ov"><canvas id="ovc"></canvas></div>
   <div id="msg"></div>
 </div>
@@ -151,7 +152,7 @@ button{font-family:inherit}
     <div class="row"><span>項目</span>
       <select id="o_field"><option value="koji">工事名</option><option value="kosyu">工種</option><option value="sokuten">測点</option><option value="naiyo">施工内容</option><option value="seko">施工者</option></select></div>
     <div id="hlist" style="margin-top:6px"></div>
-    <div class="note" style="margin-top:16px">現場写真カメラ ver1.1</div>
+    <div class="note" style="margin-top:16px">現場写真カメラ ver1.2</div>
   </div>
 </div>
 
@@ -182,6 +183,7 @@ const saveSt = () => store('gc_state', st);
 
 const video = $('video'), stage = $('stage'), ov = $('ov'), ovc = $('ovc');
 let vw = 0, vh = 0, disp = {x:0,y:0,w:0,h:0};
+let crop = {x:0,y:0}; // 4:3に切り抜く位置（カメラ映像上）
 let stream = null;
 
 // ===== 日付 =====
@@ -278,11 +280,17 @@ function clampBoard(){
   st.by=Math.min(Math.max(st.by,0),1-fh);
 }
 function layout(){
-  vw=video.videoWidth; vh=video.videoHeight;
-  if(!vw){ ov.style.display='none'; return; }
+  const sw=video.videoWidth, sh=video.videoHeight;
+  if(!sw){ vw=0; ov.style.display='none'; return; }
+  // 横向きのときは 横4：縦3 に切り抜く（縦向きはカメラのまま）
+  if(sw>sh && sw/sh>4/3){ vh=sh; vw=Math.round(sh*4/3); }
+  else if(sw>sh){ vw=sw; vh=Math.round(sw*3/4); }
+  else { vw=sw; vh=sh; }
+  crop={x:Math.round((sw-vw)/2), y:Math.round((sh-vh)/2)};
   const r=stage.getBoundingClientRect(), s=Math.min(r.width/vw,r.height/vh);
   disp={w:vw*s,h:vh*s,x:(r.width-vw*s)/2,y:(r.height-vh*s)/2};
-  Object.assign(video.style,{left:disp.x+'px',top:disp.y+'px',width:disp.w+'px',height:disp.h+'px'});
+  Object.assign($('frame').style,{left:disp.x+'px',top:disp.y+'px',width:disp.w+'px',height:disp.h+'px'});
+  Object.assign(video.style,{left:(-crop.x*s)+'px',top:(-crop.y*s)+'px',width:(sw*s)+'px',height:(sh*s)+'px'});
   ov.style.display='block';
   placeBoard();
 }
@@ -337,7 +345,7 @@ async function startCam(){
   }
   try{
     if(stream) stream.getTracks().forEach(t=>t.stop());
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}}});
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4032},height:{ideal:3024},aspectRatio:{ideal:4/3}}});
     video.srcObject=stream; await video.play().catch(()=>{});
     showMsg('');
   }catch(e){
@@ -359,7 +367,7 @@ $('shutter').onclick=async()=>{
   const f=$('flash'); f.style.transition='none'; f.style.opacity=0.8;
   requestAnimationFrame(()=>{f.style.transition='opacity .3s';f.style.opacity=0;});
   const time=new Date(), c=document.createElement('canvas'); c.width=vw; c.height=vh;
-  const ctx=c.getContext('2d'); ctx.drawImage(video,0,0,vw,vh);
+  const ctx=c.getContext('2d'); ctx.drawImage(video,crop.x,crop.y,vw,vh,0,0,vw,vh);
   const orig=await toBlob(c);
   clampBoard();
   drawBoard(ctx,st.bx*vw,st.by*vh,st.bw*Math.min(vw,vh),boardData(time));
