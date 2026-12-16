@@ -42,8 +42,8 @@ button{font-family:inherit}
 .note{font-size:12px;color:#666;margin-top:4px;line-height:1.6}
 #pv{position:fixed;inset:0;background:#000;z-index:30;display:none;flex-direction:column}
 #pv.on{display:flex}
-#pvImg{flex:1;min-height:0;object-fit:contain;width:100%}
-#pvBar{display:flex;gap:12px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));background:#000}
+#pvImg{flex:1 1 0;min-height:0;min-width:0;object-fit:contain;width:100%}
+#pvBar{display:flex;flex-shrink:0;gap:12px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));background:#000}
 #pvBar button{flex:1;padding:16px;font-size:18px;font-weight:bold;border-radius:10px;border:none}
 #retake{background:#555;color:#fff}
 #save{background:#2c7a4b;color:#fff}
@@ -70,9 +70,16 @@ button{font-family:inherit}
   #topbar{top:6px;bottom:6px;left:auto;right:calc(4px + env(safe-area-inset-right));width:88px;
     flex-direction:column;justify-content:space-between;pointer-events:none}
   .tb{pointer-events:auto;font-size:12px;padding:6px 4px;border-radius:12px;line-height:1.3;background:#222}
-  #pv{flex-direction:row}
+}
+
+/* ===== 横向きの撮影確認画面：写真と「保存する」ボタンを横並びに固定（どの機種でもボタンが画面外に出ないよう位置を直接指定）===== */
+@media (orientation: landscape){
+  #pv.on{display:block}
   #pvInfo{display:none}
-  #pvBar{flex-direction:column;justify-content:center;width:calc(150px + env(safe-area-inset-right));padding:10px calc(10px + env(safe-area-inset-right)) 10px 10px}
+  #pvImg{position:absolute;top:0;left:env(safe-area-inset-left);height:100%;
+    width:calc(100% - 150px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+  #pvBar{position:absolute;top:0;bottom:0;right:0;width:calc(150px + env(safe-area-inset-right));
+    flex-direction:column;justify-content:center;padding:10px calc(10px + env(safe-area-inset-right)) 10px 10px}
   #pvBar button{flex:none;padding:18px 8px}
 }
 </style>
@@ -152,7 +159,7 @@ button{font-family:inherit}
     <div class="row"><span>項目</span>
       <select id="o_field"><option value="koji">工事名</option><option value="kosyu">工種</option><option value="sokuten">測点</option><option value="naiyo">施工内容</option><option value="seko">施工者</option></select></div>
     <div id="hlist" style="margin-top:6px"></div>
-    <div class="note" style="margin-top:16px">現場写真カメラ ver1.2</div>
+    <div class="note" style="margin-top:16px">現場写真カメラ ver1.5</div>
   </div>
 </div>
 
@@ -362,8 +369,11 @@ document.addEventListener('visibilitychange',()=>{
 // ===== 撮影 =====
 let shot=null; // {board:Blob, orig:Blob, time:Date}
 const toBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',0.92));
+let busy=false;
 $('shutter').onclick=async()=>{
   if(!vw){ toast('カメラが準備できていません'); return; }
+  if(busy) return; busy=true;
+  try{
   const f=$('flash'); f.style.transition='none'; f.style.opacity=0.8;
   requestAnimationFrame(()=>{f.style.transition='opacity .3s';f.style.opacity=0;});
   const time=new Date(), c=document.createElement('canvas'); c.width=vw; c.height=vh;
@@ -373,10 +383,16 @@ $('shutter').onclick=async()=>{
   drawBoard(ctx,st.bx*vw,st.by*vh,st.bw*Math.min(vw,vh),boardData(time));
   const board=await toBlob(c);
   shot={board,orig,time};
-  if($('pvImg').src) URL.revokeObjectURL($('pvImg').src);
-  $('pvImg').src=URL.createObjectURL(board);
-  $('pv').classList.add('on');
+  // ver1.5: 確認画面を出さず、撮影したらすぐ保存する
+  await saveShot(true);
+  } finally { busy=false; }
 };
+// 自動保存できなかったとき（共有メニューが開けない機種など）だけ、確認画面を予備として出す
+function showPreview(){
+  if($('pvImg').src) URL.revokeObjectURL($('pvImg').src);
+  $('pvImg').src=URL.createObjectURL(shot.board);
+  $('pv').classList.add('on');
+}
 $('retake').onclick=()=>{$('pv').classList.remove('on');shot=null;};
 
 function fileBase(t){
@@ -384,7 +400,8 @@ function fileBase(t){
   return `${t.getFullYear()}${p2(t.getMonth()+1)}${p2(t.getDate())}_${p2(t.getHours())}${p2(t.getMinutes())}${p2(t.getSeconds())}`+(k?'_'+k:'');
 }
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-$('save').onclick=async()=>{
+$('save').onclick=()=>saveShot(false);
+async function saveShot(fromShutter){
   if(!shot) return;
   const b=fileBase(shot.time);
   const files=[new File([shot.board],b+'_黒板あり.jpg',{type:'image/jpeg'}),new File([shot.orig],b+'_元写真.jpg',{type:'image/jpeg'})];
@@ -392,7 +409,11 @@ $('save').onclick=async()=>{
   if(mode==='auto') mode=isIOS?'share':'dl';
   if(mode==='share' && navigator.canShare && navigator.canShare({files})){
     try{ await navigator.share({files}); done(); }
-    catch(e){ if(e.name!=='AbortError') toast('保存できませんでした：'+e.name); }
+    catch(e){
+      if(e.name==='AbortError'){ toast('保存を取りやめました'); shot=null; $('pv').classList.remove('on'); }
+      else if(fromShutter){ showPreview(); toast('「保存する」を押してください'); }
+      else toast('保存できませんでした：'+e.name);
+    }
     return;
   }
   for(const f of files){
@@ -402,7 +423,7 @@ $('save').onclick=async()=>{
     await new Promise(r=>setTimeout(r,600));
   }
   done();
-};
+}
 function done(){
   addHistory(); $('pv').classList.remove('on'); shot=null; toast('2枚保存しました');
 }
@@ -530,6 +551,12 @@ function showStat(){
 $('o_load').onclick=()=>{ opt.commonUrl=$('o_url').value.trim(); store('gc_opt',opt); loadCommon(true); };
 
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200);}
+
+// 入力内容・履歴をスマホが勝手に消さないよう、長期保存を申請
+if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+// アプリを閉じる・切り替えるときにも念のため保存
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'){ saveSt(); store('gc_hist',hist); store('gc_opt',opt); } });
+window.addEventListener('pagehide',()=>{ saveSt(); });
 
 startCam();
 loadCommon(false);
