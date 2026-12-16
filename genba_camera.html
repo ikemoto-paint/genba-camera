@@ -58,7 +58,10 @@ button{font-family:inherit}
 .btn2{background:#1e5638;color:#fff;border:none;border-radius:8px;padding:10px 14px;font-size:15px;font-weight:bold}
 #hlist div{display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:1px solid #eee;padding:8px 10px;font-size:15px;word-break:break-all}
 #hlist button{border:none;background:#c0392b;color:#fff;border-radius:6px;padding:6px 10px;margin-left:8px;flex-shrink:0}
-#toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;z-index:50;display:none;white-space:nowrap}
+.tb.save{position:fixed;z-index:6;bottom:calc(122px + env(safe-area-inset-bottom));left:50%;font-size:17px;transform:translateX(-50%);background:#2c7a4b;border-color:#fff;white-space:nowrap}
+.tb.save.warn{background:#c0392b;border-color:#fff;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.55}}
+#toast{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;z-index:50;display:none;white-space:nowrap}
 
 /* ===== 横向き：操作ボタンを右側に縦並びにして、写真を大きく ===== */
 @media (orientation: landscape) and (max-height: 600px){
@@ -76,6 +79,7 @@ button{font-family:inherit}
 @media (orientation: landscape){
   #pv.on{display:block}
   #pvInfo{display:none}
+  .tb.save{top:8px;bottom:auto;left:calc(8px + env(safe-area-inset-left));transform:none;font-size:15px}
   #pvImg{position:absolute;top:0;left:env(safe-area-inset-left);height:100%;
     width:calc(100% - 150px - env(safe-area-inset-left) - env(safe-area-inset-right))}
   #pvBar{position:absolute;top:0;bottom:0;right:0;width:calc(150px + env(safe-area-inset-right));
@@ -96,6 +100,8 @@ button{font-family:inherit}
   <button class="tb" id="btnSet">⚙ 設定</button>
   <button class="tb" id="btnEdit">✎ 黒板の<wbr>入力</button>
 </div>
+
+<button class="tb save" id="btnSaveAll" style="display:none"></button>
 
 <div id="bottom">
   <button class="sz" id="btnSmall">黒板<br>小さく</button>
@@ -143,8 +149,8 @@ button{font-family:inherit}
 
     <div class="sec">保存</div>
     <div class="row"><span>保存のしかた</span>
-      <select id="o_save"><option value="auto">自動（おすすめ）</option><option value="share">共有メニュー</option><option value="dl">ダウンロード</option></select></div>
-    <div class="note">うまく保存できない機種のときだけ変えてください。</div>
+      <select id="o_save"><option value="auto">自動（おすすめ）</option><option value="share">まとめて保存</option><option value="dl">撮影ごとに保存</option></select></div>
+    <div class="note">自動：iPhoneは「まとめて保存」、Androidは「撮影ごとに保存」になります。うまく保存できない機種のときだけ変えてください。</div>
 
     <div class="sec">会社共通の候補</div>
     <div class="row" style="display:block">
@@ -159,16 +165,10 @@ button{font-family:inherit}
     <div class="row"><span>項目</span>
       <select id="o_field"><option value="koji">工事名</option><option value="kosyu">工種</option><option value="sokuten">測点</option><option value="naiyo">施工内容</option><option value="seko">施工者</option></select></div>
     <div id="hlist" style="margin-top:6px"></div>
-    <div class="note" style="margin-top:16px">現場写真カメラ ver1.5</div>
+    <div class="note" style="margin-top:16px">現場写真カメラ ver1.6</div>
   </div>
 </div>
 
-<!-- 撮影後の確認 -->
-<div id="pv">
-  <img id="pvImg" alt="">
-  <div id="pvInfo">黒板あり・元写真（黒板なし）の2枚を保存します</div>
-  <div id="pvBar"><button id="retake">撮り直し</button><button id="save">保存する</button></div>
-</div>
 <div id="toast"></div>
 
 <script>
@@ -367,66 +367,110 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 // ===== 撮影 =====
-let shot=null; // {board:Blob, orig:Blob, time:Date}
-const toBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',0.92));
+// ver1.6: 写真は長い辺 1600px・画質0.8 で保存（1枚およそ300〜600KB）
+const OUT_LONG=1600, JPEG_Q=0.8, WARN_AT=20;
+const toBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',JPEG_Q));
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+// まとめて保存するか（iPhoneは自動でまとめて保存、Androidは撮影ごとに自動保存）
+const batchMode=()=>opt.saveMode==='share'||(opt.saveMode==='auto'&&isIOS);
+
+// --- 保存待ちの写真をスマホ内(IndexedDB)に一時保管：ページが読み込み直されても消えないように ---
+let queue=[]; // {id,time,kosyu,board,orig}
+const dbP=new Promise((res)=>{
+  try{
+    const rq=indexedDB.open('genba_camera',1);
+    rq.onupgradeneeded=()=>rq.result.createObjectStore('shots',{keyPath:'id',autoIncrement:true});
+    rq.onsuccess=()=>res(rq.result); rq.onerror=()=>res(null);
+  }catch(e){ res(null); }
+});
+function dbDo(mode,fn){
+  return dbP.then(db=>new Promise((res,rej)=>{
+    if(!db) return res(null);
+    const tx=db.transaction('shots',mode), r=fn(tx.objectStore('shots'));
+    tx.oncomplete=()=>res(r&&r.result); tx.onerror=()=>rej(tx.error);
+  }));
+}
+async function loadQueue(){
+  try{ queue=(await dbDo('readonly',s=>s.getAll()))||[]; }catch(e){ queue=[]; }
+  updateBadge();
+  if(queue.length) toast('保存待ちの写真が '+queue.length+' 回分あります');
+}
+function updateBadge(){
+  const b=$('btnSaveAll'), n=queue.length;
+  b.style.display=n?'':'none';
+  b.textContent='💾 保存 '+n;
+  b.classList.toggle('warn',n>=WARN_AT);
+}
+
 let busy=false;
 $('shutter').onclick=async()=>{
   if(!vw){ toast('カメラが準備できていません'); return; }
   if(busy) return; busy=true;
   try{
-  const f=$('flash'); f.style.transition='none'; f.style.opacity=0.8;
-  requestAnimationFrame(()=>{f.style.transition='opacity .3s';f.style.opacity=0;});
-  const time=new Date(), c=document.createElement('canvas'); c.width=vw; c.height=vh;
-  const ctx=c.getContext('2d'); ctx.drawImage(video,crop.x,crop.y,vw,vh,0,0,vw,vh);
-  const orig=await toBlob(c);
-  clampBoard();
-  drawBoard(ctx,st.bx*vw,st.by*vh,st.bw*Math.min(vw,vh),boardData(time));
-  const board=await toBlob(c);
-  shot={board,orig,time};
-  // ver1.5: 確認画面を出さず、撮影したらすぐ保存する
-  await saveShot(true);
+    const f=$('flash'); f.style.transition='none'; f.style.opacity=0.8;
+    requestAnimationFrame(()=>{f.style.transition='opacity .3s';f.style.opacity=0;});
+    const time=new Date(), sc=Math.min(1,OUT_LONG/Math.max(vw,vh));
+    const ow=Math.round(vw*sc), oh=Math.round(vh*sc);
+    const c=document.createElement('canvas'); c.width=ow; c.height=oh;
+    const ctx=c.getContext('2d'); ctx.imageSmoothingQuality='high';
+    ctx.drawImage(video,crop.x,crop.y,vw,vh,0,0,ow,oh);
+    const orig=await toBlob(c);
+    clampBoard();
+    drawBoard(ctx,st.bx*ow,st.by*oh,st.bw*Math.min(ow,oh),boardData(time));
+    const board=await toBlob(c);
+    const rec={time,kosyu:st.kosyu||'',board,orig};
+    addHistory();
+    if(batchMode()){
+      try{ rec.id=await dbDo('readwrite',s=>s.add(rec)); }catch(e){ toast('一時保管できませんでした（空き容量を確認）'); }
+      queue.push(rec); updateBadge();
+      const n=queue.length;
+      toast(n>=WARN_AT?'たまりました（'+n+'回分）。「保存」を押してください':'保存待ち '+n+' 回分');
+    }else{
+      await downloadFiles(filesOf([rec]));
+      toast('2枚保存しました');
+    }
   } finally { busy=false; }
 };
-// 自動保存できなかったとき（共有メニューが開けない機種など）だけ、確認画面を予備として出す
-function showPreview(){
-  if($('pvImg').src) URL.revokeObjectURL($('pvImg').src);
-  $('pvImg').src=URL.createObjectURL(shot.board);
-  $('pv').classList.add('on');
-}
-$('retake').onclick=()=>{$('pv').classList.remove('on');shot=null;};
 
-function fileBase(t){
-  const k=(st.kosyu||'').replace(/[\\/:*?"<>|\s]/g,'').slice(0,20);
+function fileBase(t,kosyu){
+  t=new Date(t);
+  const k=(kosyu||'').replace(/[\\/:*?"<>|\s]/g,'').slice(0,20);
   return `${t.getFullYear()}${p2(t.getMonth()+1)}${p2(t.getDate())}_${p2(t.getHours())}${p2(t.getMinutes())}${p2(t.getSeconds())}`+(k?'_'+k:'');
 }
-const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-$('save').onclick=()=>saveShot(false);
-async function saveShot(fromShutter){
-  if(!shot) return;
-  const b=fileBase(shot.time);
-  const files=[new File([shot.board],b+'_黒板あり.jpg',{type:'image/jpeg'}),new File([shot.orig],b+'_元写真.jpg',{type:'image/jpeg'})];
-  let mode=opt.saveMode;
-  if(mode==='auto') mode=isIOS?'share':'dl';
-  if(mode==='share' && navigator.canShare && navigator.canShare({files})){
-    try{ await navigator.share({files}); done(); }
-    catch(e){
-      if(e.name==='AbortError'){ toast('保存を取りやめました'); shot=null; $('pv').classList.remove('on'); }
-      else if(fromShutter){ showPreview(); toast('「保存する」を押してください'); }
-      else toast('保存できませんでした：'+e.name);
-    }
-    return;
+function filesOf(recs){
+  const out=[], used={};
+  for(const r of recs){
+    let b=fileBase(r.time,r.kosyu); if(used[b]) b+='_'+(++used[b]); else used[b]=1;
+    out.push(new File([r.board],b+'_黒板あり.jpg',{type:'image/jpeg'}),new File([r.orig],b+'_元写真.jpg',{type:'image/jpeg'}));
   }
+  return out;
+}
+async function downloadFiles(files){
   for(const f of files){
     const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     await new Promise(r=>setTimeout(r,600));
   }
-  done();
 }
-function done(){
-  addHistory(); $('pv').classList.remove('on'); shot=null; toast('2枚保存しました');
-}
+// まとめて保存：共有メニューを1回だけ開く（iPhoneは「○枚の画像を保存」を押す）
+$('btnSaveAll').onclick=async()=>{
+  if(!queue.length) return;
+  const recs=queue.slice(), files=filesOf(recs);
+  try{
+    if(navigator.canShare && navigator.canShare({files})) await navigator.share({files});
+    else await downloadFiles(files);
+  }catch(e){
+    if(e.name==='AbortError') toast('保存を取りやめました（写真は残っています）');
+    else toast('保存できませんでした：'+e.name+'（写真は残っています）');
+    return;
+  }
+  const ids=recs.map(r=>r.id).filter(x=>x!=null);
+  try{ await dbDo('readwrite',s=>{ids.forEach(id=>s.delete(id));}); }catch(e){}
+  queue=queue.filter(r=>!recs.includes(r)); updateBadge();
+  toast(recs.length*2+'枚を保存しました');
+};
+loadQueue();
 
 // ===== 候補 =====
 function addHistory(){
