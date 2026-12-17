@@ -220,7 +220,7 @@ button{font-family:inherit}
     <div class="row"><span>項目</span>
       <select id="o_field"><option value="koji">工事名</option><option value="kosyu">工種</option><option value="sokuten">測点</option><option value="naiyo">施工内容</option><option value="seko">施工者</option></select></div>
     <div id="hlist" style="margin-top:6px"></div>
-    <div class="note" style="margin-top:16px">現場写真カメラ ver2.4</div>
+    <div class="note" style="margin-top:16px">現場写真カメラ ver2.5</div>
   </div>
 </div>
 
@@ -790,7 +790,9 @@ $('btnSet').onclick=()=>{
   $('o_url').value=opt.commonUrl||DEFAULT_COMMON_URL; showStat(); renderHist();
   $('setm').classList.add('on');
 };
-$('setDone').onclick=()=>{ $('setm').classList.remove('on'); placeBoard(); };
+// iPhoneでは、選んだ後の選択欄が選ばれたまま残り、閉じるときに選択窓が再び開くことがあるため、閉じる前に選択を外す（ver2.5）
+$('setDone').onclick=()=>{ document.activeElement&&document.activeElement.blur(); setTimeout(()=>{ $('setm').classList.remove('on'); placeBoard(); },50); };
+document.querySelectorAll('#setm select').forEach(el=>el.addEventListener('change',()=>el.blur()));
 $('o_seko').onchange=e=>{opt.showSeko=e.target.checked;store('gc_opt',opt);drawSetPrev();};
 $('o_color').onchange=e=>{opt.boardColor=e.target.value;store('gc_opt',opt);drawSetPrev();};
 $('o_layout').onchange=e=>{opt.boardLayout=e.target.value;store('gc_opt',opt);drawSetPrev();};
