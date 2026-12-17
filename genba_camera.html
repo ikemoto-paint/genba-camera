@@ -91,6 +91,8 @@ button{font-family:inherit}
 #szR::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:36px;border-radius:50%;background:#2c7a4b;border:3px solid #fff;margin-top:-13px}
 #szR::-moz-range-track{height:10px;border-radius:5px;background:rgba(255,255,255,.6)}
 #szR::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:#2c7a4b;border:3px solid #fff}
+#dbg{position:fixed;z-index:9999;left:4px;right:4px;top:40%;background:rgba(255,255,255,.92);color:#000;font:12px/1.4 monospace;padding:6px;border:2px solid #c00;pointer-events:none;white-space:pre-wrap;word-break:break-all;display:none}
+.dbgdot{position:fixed;z-index:9999;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(255,0,0,.6);border:2px solid #fff;pointer-events:none}
 #toast{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;z-index:50;display:none;white-space:nowrap}
 
 /* ===== 横向き：操作ボタンを右側に縦並びにして、写真を大きく ===== */
@@ -220,12 +222,14 @@ button{font-family:inherit}
     <div class="row"><span>項目</span>
       <select id="o_field"><option value="koji">工事名</option><option value="kosyu">工種</option><option value="sokuten">測点</option><option value="naiyo">施工内容</option><option value="seko">施工者</option></select></div>
     <div id="hlist" style="margin-top:6px"></div>
+    <div class="row"><span>タッチ確認モード（不具合調査用）</span><input type="checkbox" class="sw" id="o_dbg"></div>
     <button id="setDone2" style="width:100%;margin-top:20px;padding:16px;font-size:18px;font-weight:bold;border:none;border-radius:10px;background:#1e5638;color:#fff">閉じる</button>
-    <div class="note" style="margin-top:16px">現場写真カメラ ver2.6</div>
+    <div class="note" style="margin-top:16px">現場写真カメラ ver2.7</div>
   </div>
 </div>
 
 <div id="toast"></div>
+<div id="dbg"></div>
 
 <script>
 // ===== 会社共通の候補表URL（配布前にここへ入れておくと、各自の設定が不要になります）=====
@@ -795,6 +799,21 @@ $('btnSet').onclick=()=>{
 $('setDone').onclick=()=>{ document.activeElement&&document.activeElement.blur(); setTimeout(()=>{ $('setm').classList.remove('on'); placeBoard(); },50); };
 document.querySelectorAll('#setm select').forEach(el=>{ el.addEventListener('change',()=>{el.blur();resetView();}); el.addEventListener('blur',resetView); });
 $('setDone2').onclick=()=>$('setDone').onclick();
+// ===== タッチ確認モード（ver2.7・不具合調査用）：触った場所に赤い点、そこにある部品名などを表示 =====
+let dbgOn=!!load('gc_dbg',false), dbgLines=[];
+$('o_dbg').checked=dbgOn;
+$('o_dbg').onchange=e=>{ dbgOn=e.target.checked; store('gc_dbg',dbgOn); $('dbg').style.display=dbgOn?'block':'none'; };
+function nm(el){ if(!el) return '-'; return (el.id?'#'+el.id:el.tagName.toLowerCase())+(el.className&&typeof el.className==='string'?'.'+el.className.split(' ').join('.'):''); }
+function dbgLog(t){ if(!dbgOn) return; dbgLines.push(t); dbgLines=dbgLines.slice(-9); const v=window.visualViewport;
+  $('dbg').textContent='画面 '+innerWidth+'x'+innerHeight+(v?' 表示倍率'+v.scale.toFixed(2)+' ずれ'+Math.round(v.offsetLeft)+','+Math.round(v.offsetTop):'')+' スクロール'+Math.round(scrollX)+','+Math.round(scrollY)+'\n'+dbgLines.join('\n'); $('dbg').style.display='block'; }
+['touchstart','pointerdown','click'].forEach(ev=>window.addEventListener(ev,e=>{
+  if(!dbgOn) return;
+  const p=e.touches&&e.touches[0]?e.touches[0]:e; const x=Math.round(p.clientX), y=Math.round(p.clientY);
+  if(ev!=='click'){ const d=document.createElement('div'); d.className='dbgdot'; d.style.left=x+'px'; d.style.top=y+'px'; document.body.appendChild(d); setTimeout(()=>d.remove(),1500); }
+  const top=document.elementsFromPoint?document.elementsFromPoint(x,y).slice(0,3).map(nm).join(' > '):nm(document.elementFromPoint(x,y));
+  dbgLog(ev+' ('+x+','+y+') 届いた先:'+nm(e.target)+' / その位置の部品:'+top);
+},{capture:true,passive:true}));
+if(dbgOn) setTimeout(()=>dbgLog('タッチ確認モード オン'),300);
 // iPhoneは選択窓を開くと画面全体が少しずれ、見えているボタンと押せる位置が食い違うことがあるので、ずれを元に戻す（ver2.6）
 function resetView(){ setTimeout(()=>{ window.scrollTo(0,0); document.documentElement.scrollTop=0; document.body.scrollTop=0; },60); }
 if(window.visualViewport) visualViewport.addEventListener('resize',()=>{ if(!document.activeElement||!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) resetView(); });
