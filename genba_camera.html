@@ -84,17 +84,25 @@ button{font-family:inherit}
 .qitem.off .qx{background:#c0392b}
 .qitem.off::after{content:"保存しない";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#c0392b;color:#fff;font-weight:bold;padding:4px 10px;border-radius:6px;font-size:14px}
 #qSave{width:100%;margin-top:14px;padding:16px;font-size:18px;font-weight:bold;border:none;border-radius:10px;background:#2c7a4b;color:#fff}
+.tb.gear{width:60px;height:60px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
+#szWrap{pointer-events:auto;flex:1;display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);border-radius:30px;padding:6px 18px 6px 14px;color:#fff;font-size:12px;font-weight:bold;line-height:1.2;text-align:center}
+#szR{flex:1;height:44px;margin:0;-webkit-appearance:none;appearance:none;background:transparent}
+#szR::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:rgba(255,255,255,.6)}
+#szR::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:36px;border-radius:50%;background:#2c7a4b;border:3px solid #fff;margin-top:-13px}
+#szR::-moz-range-track{height:10px;border-radius:5px;background:rgba(255,255,255,.6)}
+#szR::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:#2c7a4b;border:3px solid #fff}
 #toast{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;z-index:50;display:none;white-space:nowrap}
 
 /* ===== 横向き：操作ボタンを右側に縦並びにして、写真を大きく ===== */
 @media (orientation: landscape) and (max-height: 600px){
   #stage{top:0;bottom:0;left:0;right:0}
-  #bottom{top:auto;bottom:8px;left:auto;right:0;width:calc(96px + env(safe-area-inset-right));height:auto;
-    flex-direction:column;justify-content:flex-end;gap:14px;padding:0 env(safe-area-inset-right) 0 0}
+  #bottom{top:auto;bottom:8px;left:auto;right:calc(8px + env(safe-area-inset-right));width:42%;height:auto;padding:0}
   #shutter{width:68px;height:68px}
   .sz{width:52px;height:52px;font-size:12px}
   #topbar{top:6px;left:auto;right:calc(4px + env(safe-area-inset-right));width:88px;pointer-events:none}
   .tb{pointer-events:auto;font-size:12px;padding:6px 4px;border-radius:12px;line-height:1.3;background:#222}
+  #topbar{width:auto}
+  .tb.gear{width:56px;height:56px;padding:0;border-radius:50%;background:rgba(0,0,0,.55);margin-left:auto}
 }
 
 /* ===== 横向きの撮影確認画面：写真と「保存する」ボタンを横並びに固定（どの機種でもボタンが画面外に出ないよう位置を直接指定）===== */
@@ -121,16 +129,15 @@ button{font-family:inherit}
 </div>
 
 <div id="topbar">
-  <button class="tb" id="btnSet">⚙ 設定</button>
+  <button class="tb gear" id="btnSet" aria-label="設定"><svg viewBox="0 0 24 24" width="32" height="32" fill="#fff" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
   <button class="tb" id="btnEdit">✎ 黒板の<wbr>入力</button>
 </div>
 
 <button class="tb save" id="btnSaveAll" style="display:none"></button>
 
 <div id="bottom">
-  <button class="sz" id="btnSmall">黒板<br>小さく</button>
+  <div id="szWrap"><span>黒板<br>の大きさ</span><input type="range" id="szR" min="20" max="100" step="1" aria-label="黒板の大きさ"></div>
   <button id="shutter" aria-label="撮影"></button>
-  <button class="sz" id="btnBig">黒板<br>大きく</button>
 </div>
 <div id="flash"></div>
 <div id="zoomBar"><button id="lensBtn">0.5×</button><button id="zoomLbl">1.0×</button></div>
@@ -159,7 +166,13 @@ button{font-family:inherit}
       <div class="fw"><input id="f_seko" data-k="seko" autocomplete="off"><button class="clr" data-k="seko">×</button></div>
       <div class="sug" id="s_seko"></div>
     </div>
-    <div class="note" style="margin-top:14px">撮影日は撮影した日が自動で入ります。<br>緑色の候補は会社共通の候補です。</div>
+    <div id="dateBlock">
+      <div class="fl">撮影日</div>
+      <div class="row" style="margin-top:0"><span>撮影した日を自動で入れる</span><input type="checkbox" class="sw" id="f_dauto"></div>
+      <div class="fw" id="fdw" style="margin-top:6px"><input type="date" id="f_date"></div>
+      <div class="note" id="fdnote">日付を指定すると、自動に戻すまでその日付のまま撮影されます。</div>
+    </div>
+    <div class="note" style="margin-top:14px">緑色の候補は会社共通の候補です。</div>
   </div>
 </div>
 
@@ -186,6 +199,7 @@ button{font-family:inherit}
     <div class="row"><span>施工者の欄を表示（標準のみ）</span><input type="checkbox" class="sw" id="o_seko"></div>
     <div class="row"><span>撮影日の書き方</span>
       <select id="o_wareki"><option value="0">2026年12月16日</option><option value="1">令和8年12月16日</option></select></div>
+    <div class="row"><span>撮影日に曜日を付ける</span><input type="checkbox" class="sw" id="o_youbi"></div>
     <div class="row"><span>黒板の位置</span><button class="btn2" id="o_reset">左下に戻す</button></div>
 
     <div class="sec">保存</div>
@@ -206,7 +220,7 @@ button{font-family:inherit}
     <div class="row"><span>項目</span>
       <select id="o_field"><option value="koji">工事名</option><option value="kosyu">工種</option><option value="sokuten">測点</option><option value="naiyo">施工内容</option><option value="seko">施工者</option></select></div>
     <div id="hlist" style="margin-top:6px"></div>
-    <div class="note" style="margin-top:16px">現場写真カメラ ver2.3</div>
+    <div class="note" style="margin-top:16px">現場写真カメラ ver2.4</div>
   </div>
 </div>
 
@@ -223,7 +237,7 @@ const load = (k,d) => { try { const v = JSON.parse(localStorage.getItem(k)); ret
 const store = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
 
 let st   = Object.assign({koji:'',kosyu:'',sokuten:'',naiyo:'',seko:'',bx:null,by:null,bw:0.5}, load('gc_state',{}));
-let opt  = Object.assign({boardColor:'green', boardLayout:'std', showSeko:true, wareki:false, saveMode:'auto', commonUrl:''}, load('gc_opt',{}));
+let opt  = Object.assign({youbi:false, boardColor:'green', boardLayout:'std', showSeko:true, wareki:false, saveMode:'auto', commonUrl:''}, load('gc_opt',{}));
 let hist = Object.assign({koji:[],kosyu:[],sokuten:[],naiyo:[],seko:[]}, load('gc_hist',{}));
 let common = Object.assign({koji:[],kosyu:[],sokuten:[],naiyo:[],seko:[]}, load('gc_common',{}));
 let commonAt = load('gc_common_at','');
@@ -237,8 +251,14 @@ let stream = null;
 // ===== 日付 =====
 function dateStr(d){
   const y=d.getFullYear(), m=d.getMonth()+1, dd=d.getDate();
-  if (opt.wareki) return `令和${y-2018}年${m}月${dd}日`;
-  return `${y}年${m}月${dd}日`;
+  const w=opt.youbi?'（'+'日月火水木金土'[d.getDay()]+'）':'';
+  if (opt.wareki) return `令和${y-2018}年${m}月${dd}日`+w;
+  return `${y}年${m}月${dd}日`+w;
+}
+// 撮影日を指定しているとき（ver2.4）はその日付、していなければ撮影した日
+function boardDate(t){
+  if(st.dateFixed){ const a=st.dateFixed.split('-').map(Number); if(a.length===3&&a[0]) return new Date(a[0],a[1]-1,a[2]); }
+  return t||new Date();
 }
 const p2 = n => String(n).padStart(2,'0');
 
@@ -330,7 +350,7 @@ function drawBoard(ctx,X,Y,W,d){
   ctx.restore();
 }
 function boardData(date){
-  return {koji:st.koji,kosyu:st.kosyu,sokuten:st.sokuten,naiyo:st.naiyo,seko:st.seko,showSeko:opt.showSeko,color:opt.boardColor,layout:opt.boardLayout,date:dateStr(date||new Date())};
+  return {koji:st.koji,kosyu:st.kosyu,sokuten:st.sokuten,naiyo:st.naiyo,seko:st.seko,showSeko:opt.showSeko,color:opt.boardColor,layout:opt.boardLayout,date:dateStr(boardDate(date))};
 }
 
 // ===== 黒板の位置（写真に対する割合で保持）=====
@@ -362,7 +382,7 @@ function layout(){
 }
 function placeBoard(){
   if(!vw) return;
-  clampBoard();
+  clampBoard(); if(typeof syncSlider==='function') syncSlider();
   const m=Math.min(disp.w,disp.h), w=st.bw*m, h=w*0.75, dpr=window.devicePixelRatio||1;
   Object.assign(ov.style,{left:(disp.x+st.bx*disp.w)+'px',top:(disp.y+st.by*disp.h)+'px',width:w+'px',height:h+'px'});
   ovc.width=Math.round(w*dpr); ovc.height=Math.round(h*dpr);
@@ -447,7 +467,7 @@ stage.addEventListener('pointerup',e=>{
   $('shutter').onclick();
 });
 // ボタン（設定・保存・取り消し・黒板の大きさ）とその周り24pxは撮影しない「余白」にする
-const CONTROL_IDS=['btnSet','btnSaveAll','undo','btnSmall','btnBig','zoomLbl','lensBtn'];
+const CONTROL_IDS=['btnSet','btnSaveAll','undo','szWrap','zoomLbl','lensBtn'];
 function nearControl(x,y){
   const M=24;
   return CONTROL_IDS.some(id=>{
@@ -467,8 +487,9 @@ function resize(f){
   const dw=(st.bw-oldW)*m; st.by-=dw*0.75/vh; // 下端をそろえる
   placeBoard(); saveSt();
 }
-$('btnBig').onclick=()=>resize(1.15);
-$('btnSmall').onclick=()=>resize(1/1.15);
+// 黒板の大きさスライダー（ver2.4）：下端をそろえたまま大きさを変える
+$('szR').addEventListener('input',e=>{ if(!vw) return; const f=(+e.target.value/100)/st.bw; if(isFinite(f)&&f>0) resize(f); });
+function syncSlider(){ const r=$('szR'); if(document.activeElement!==r) r.value=Math.round(st.bw*100); }
 
 // ===== カメラ =====
 function showMsg(t){const m=$('msg');m.innerHTML=t;m.style.display=t?'block':'none';}
@@ -698,6 +719,7 @@ async function saveAll(){
   toast((recs.length?recs.length*2+'枚を保存しました':'')+(drop.length?(recs.length?'／':'')+drop.length+'回分を削除しました':''));
 }
 loadQueue();
+if(st.dateFixed&&st.dateFixed!==ymd(new Date())) setTimeout(()=>toast('撮影日を '+dateStr(boardDate())+' に指定中です'),1500);
 if(!load('gc_hint19',false)){ setTimeout(()=>toast('黒板以外をタップで撮影／黒板をタップで入力'),800); store('gc_hint19',true); }
 
 // ===== 候補 =====
@@ -751,14 +773,20 @@ function openEdit(){
   FIELDS.forEach(k=>$('f_'+k).value=st[k]||'');
   FIELDS.forEach(k=>{const on=usesField(k)?'':'none'; const fw=$('f_'+k).parentElement; fw.style.display=on; if(fw.previousElementSibling) fw.previousElementSibling.style.display=on; });
   $('sekoBlock').style.display=usesField('seko')?'block':'none';
+  $('dateBlock').style.display=hasDate(opt.boardLayout)?'block':'none';
+  $('f_dauto').checked=!st.dateFixed; $('f_date').value=st.dateFixed||ymd(new Date()); updDateUI();
   $('edit').classList.add('on'); drawEditPrev();
 }
+function ymd(d){ return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+function updDateUI(){ const a=$('f_dauto').checked; $('fdw').style.display=a?'none':'flex'; $('fdnote').style.display=a?'none':'block'; }
+$('f_dauto').onchange=()=>{ st.dateFixed=$('f_dauto').checked?'':($('f_date').value||ymd(new Date())); $('f_date').value=st.dateFixed||ymd(new Date()); updDateUI(); saveSt(); drawEditPrev(); };
+$('f_date').onchange=()=>{ if(!$('f_dauto').checked&&$('f_date').value){ st.dateFixed=$('f_date').value; saveSt(); drawEditPrev(); } };
 $('editDone').onclick=()=>{ document.activeElement&&document.activeElement.blur(); $('edit').classList.remove('on'); placeBoard(); };
 
 // ===== 設定 =====
 $('btnSet').onclick=()=>{
   $('o_color').value=opt.boardColor; $('o_layout').value=opt.boardLayout; drawSetPrev();
-  $('o_seko').checked=opt.showSeko; $('o_wareki').value=opt.wareki?'1':'0'; $('o_save').value=opt.saveMode;
+  $('o_seko').checked=opt.showSeko; $('o_wareki').value=opt.wareki?'1':'0'; $('o_youbi').checked=!!opt.youbi; $('o_save').value=opt.saveMode;
   $('o_url').value=opt.commonUrl||DEFAULT_COMMON_URL; showStat(); renderHist();
   $('setm').classList.add('on');
 };
@@ -772,7 +800,8 @@ function drawSetPrev(){
   drawBoard(c.getContext('2d'),0,0,c.width,boardData());
 }
 function usesField(k){ const f=LAYOUT_FIELDS[opt.boardLayout]||LAYOUT_FIELDS.std; return f.includes(k)&&(k!=='seko'||opt.showSeko); }
-$('o_wareki').onchange=e=>{opt.wareki=e.target.value==='1';store('gc_opt',opt);};
+$('o_wareki').onchange=e=>{opt.wareki=e.target.value==='1';store('gc_opt',opt);drawSetPrev();};
+$('o_youbi').onchange=e=>{opt.youbi=e.target.checked;store('gc_opt',opt);drawSetPrev();};
 $('o_save').onchange=e=>{opt.saveMode=e.target.value;store('gc_opt',opt);};
 $('o_reset').onclick=()=>{st.bx=null;st.by=null;st.bw=0.5;saveSt();toast('黒板を左下に戻しました');};
 $('o_field').onchange=renderHist;
