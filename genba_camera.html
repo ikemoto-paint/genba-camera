@@ -70,6 +70,20 @@ button{font-family:inherit}
 #undo.on{display:flex}
 #undoImg{width:72px;height:54px;object-fit:cover;border-radius:6px;background:#333}
 #undoBtn{background:#c0392b;color:#fff;border:none;border-radius:8px;padding:12px 14px;font-size:16px;font-weight:bold;white-space:nowrap}
+#zoomBar{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(160px + env(safe-area-inset-bottom));display:flex;gap:10px;pointer-events:none}
+#zoomBar button{pointer-events:auto}
+#lensBtn{background:rgba(0,0,0,.6);color:#ffd54a;border:1px solid rgba(255,213,74,.8);border-radius:50%;width:48px;height:48px;font-size:14px;font-weight:bold;display:none}
+#zoomLbl{background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:16px;padding:6px 14px;font-size:15px;font-weight:bold;display:none}
+#stage{touch-action:none}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}
+.qitem{position:relative;border-radius:8px;overflow:hidden;background:#ccc}
+.qitem img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}
+.qitem .qx{position:absolute;top:4px;right:4px;width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.55);color:#fff;font-size:20px;font-weight:bold}
+.qitem .qt{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:2px 6px}
+.qitem.off img{opacity:.3;filter:grayscale(1)}
+.qitem.off .qx{background:#c0392b}
+.qitem.off::after{content:"保存しない";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#c0392b;color:#fff;font-weight:bold;padding:4px 10px;border-radius:6px;font-size:14px}
+#qSave{width:100%;margin-top:14px;padding:16px;font-size:18px;font-weight:bold;border:none;border-radius:10px;background:#2c7a4b;color:#fff}
 #toast{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;z-index:50;display:none;white-space:nowrap}
 
 /* ===== 横向き：操作ボタンを右側に縦並びにして、写真を大きく ===== */
@@ -88,6 +102,7 @@ button{font-family:inherit}
   #pv.on{display:block}
   #pvInfo{display:none}
   #undo{left:calc(8px + env(safe-area-inset-left));bottom:8px;transform:none}
+  #zoomBar{bottom:12px}
   .tb.save{top:8px;bottom:auto;left:calc(8px + env(safe-area-inset-left));transform:none;font-size:15px}
   #pvImg{position:absolute;top:0;left:env(safe-area-inset-left);height:100%;
     width:calc(100% - 150px - env(safe-area-inset-left) - env(safe-area-inset-right))}
@@ -118,6 +133,7 @@ button{font-family:inherit}
   <button class="sz" id="btnBig">黒板<br>大きく</button>
 </div>
 <div id="flash"></div>
+<div id="zoomBar"><button id="lensBtn">0.5×</button><button id="zoomLbl">1.0×</button></div>
 <div id="undo"><img id="undoImg" alt=""><button id="undoBtn">↶ 取り消し</button></div>
 
 <!-- 黒板の入力 -->
@@ -148,6 +164,16 @@ button{font-family:inherit}
 </div>
 
 <!-- 設定 -->
+<!-- 保存前の一覧（ver2.3）-->
+<div class="modal" id="qm">
+  <div class="mhead"><b>保存する写真</b><button id="qClose">戻る</button></div>
+  <div class="mbody">
+    <div class="note" style="font-size:14px;color:#333">要らない写真は × を押すと「保存しない」になります（もう一度押すと元に戻ります）。<br>「保存しない」にした写真は、保存のときに削除されます。</div>
+    <div class="qgrid" id="qgrid"></div>
+    <button id="qSave"></button>
+  </div>
+</div>
+
 <div class="modal" id="setm">
   <div class="mhead"><b>設定</b><button id="setDone">閉じる</button></div>
   <div class="mbody">
@@ -164,8 +190,8 @@ button{font-family:inherit}
 
     <div class="sec">保存</div>
     <div class="row"><span>保存のしかた</span>
-      <select id="o_save"><option value="auto">自動（おすすめ）</option><option value="share">まとめて保存</option><option value="dl">撮影ごとに保存</option></select></div>
-    <div class="note">自動：iPhoneは「まとめて保存」、Androidは「撮影ごとに保存」になります。うまく保存できない機種のときだけ変えてください。</div>
+      <select id="o_save"><option value="auto">自動（おすすめ）</option><option value="share">共有メニューで保存</option><option value="dl">ダウンロードで保存</option></select></div>
+    <div class="note">どの機種も、撮りためて「保存」ボタンでまとめて保存します。自動：iPhoneは共有メニュー、Androidはダウンロードで保存します。うまく保存できない機種のときだけ変えてください。</div>
 
     <div class="sec">会社共通の候補</div>
     <div class="row" style="display:block">
@@ -180,7 +206,7 @@ button{font-family:inherit}
     <div class="row"><span>項目</span>
       <select id="o_field"><option value="koji">工事名</option><option value="kosyu">工種</option><option value="sokuten">測点</option><option value="naiyo">施工内容</option><option value="seko">施工者</option></select></div>
     <div id="hlist" style="margin-top:6px"></div>
-    <div class="note" style="margin-top:16px">現場写真カメラ ver2.2</div>
+    <div class="note" style="margin-top:16px">現場写真カメラ ver2.3</div>
   </div>
 </div>
 
@@ -328,7 +354,9 @@ function layout(){
   const r=stage.getBoundingClientRect(), s=Math.min(r.width/vw,r.height/vh);
   disp={w:vw*s,h:vh*s,x:(r.width-vw*s)/2,y:(r.height-vh*s)/2};
   Object.assign($('frame').style,{left:disp.x+'px',top:disp.y+'px',width:disp.w+'px',height:disp.h+'px'});
-  Object.assign(video.style,{left:(-crop.x*s)+'px',top:(-crop.y*s)+'px',width:(sw*s)+'px',height:(sh*s)+'px'});
+  Object.assign(video.style,{left:(-crop.x*s)+'px',top:(-crop.y*s)+'px',width:(sw*s)+'px',height:(sh*s)+'px',
+    transformOrigin:(crop.x*s+disp.w/2)+'px '+(crop.y*s+disp.h/2)+'px'});
+  applyZoomView();
   ov.style.display='block';
   placeBoard();
 }
@@ -373,6 +401,35 @@ ov.addEventListener('pointerup',e=>{
 ov.addEventListener('pointercancel',e=>{ovTap=null;endPtr(e);});
 
 // 黒板以外をタップ → 撮影（誤撮影防止：指1本で、動かさず、短く触れたときだけ）
+// ===== ズーム（ver2.3）：2本指で広げる・つまむ。カメラのズーム機能があれば使い、なければ切り抜き（デジタルズーム）=====
+const zoom={z:1,min:1,max:4,hw:false,track:null};
+function initZoom(){
+  zoom.track=stream&&stream.getVideoTracks()[0]; zoom.hw=false; zoom.min=1; zoom.max=4;
+  try{
+    const c=zoom.track&&zoom.track.getCapabilities&&zoom.track.getCapabilities();
+    if(c&&c.zoom&&c.zoom.max>c.zoom.min){ zoom.hw=true; zoom.min=c.zoom.min; zoom.max=Math.min(c.zoom.max,10); }
+  }catch(e){}
+  setZoom(1);
+}
+function setZoom(z){
+  zoom.z=Math.min(zoom.max,Math.max(zoom.min,z));
+  if(zoom.hw){ zoom.track.applyConstraints({advanced:[{zoom:zoom.z}]}).catch(()=>{}); }
+  applyZoomView();
+  const l=$('zoomLbl'); l.textContent=zoom.z.toFixed(1)+'×'+(zoom.hw?'':'');
+  l.style.display=Math.abs(zoom.z-1)<0.05?'none':'block';
+  if(typeof updLensBtn==='function'&&lens.mode==='zoom') updLensBtn();
+}
+function applyZoomView(){ video.style.transform=(!zoom.hw&&zoom.z>1)?'scale('+zoom.z+')':''; }
+$('zoomLbl').onclick=()=>setZoom(1); // 倍率表示を押すと1倍に戻る
+document.addEventListener('gesturestart',e=>e.preventDefault()); // iPhoneの画面全体の拡大を止める
+const zPtrs=new Map(); let zStart=null;
+stage.addEventListener('pointerdown',e=>{ if(ov.contains(e.target)) return; zPtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(zPtrs.size===2){ const a=[...zPtrs.values()]; zStart={d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),z:zoom.z}; } });
+stage.addEventListener('pointermove',e=>{ if(!zPtrs.has(e.pointerId)) return; zPtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(zPtrs.size===2&&zStart&&zStart.d>0){ const a=[...zPtrs.values()]; setZoom(zStart.z*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/zStart.d); } });
+const zEnd=e=>{ zPtrs.delete(e.pointerId); if(zPtrs.size<2){ if(zStart) saveGuardUntil=Math.max(saveGuardUntil,Date.now()+500); zStart=null; } };
+stage.addEventListener('pointerup',zEnd); stage.addEventListener('pointercancel',zEnd);
+
 let stTap=null, stCount=0;
 stage.addEventListener('pointerdown',e=>{
   if(ov.contains(e.target)) return;
@@ -390,7 +447,7 @@ stage.addEventListener('pointerup',e=>{
   $('shutter').onclick();
 });
 // ボタン（設定・保存・取り消し・黒板の大きさ）とその周り24pxは撮影しない「余白」にする
-const CONTROL_IDS=['btnSet','btnSaveAll','undo','btnSmall','btnBig'];
+const CONTROL_IDS=['btnSet','btnSaveAll','undo','btnSmall','btnBig','zoomLbl','lensBtn'];
 function nearControl(x,y){
   const M=24;
   return CONTROL_IDS.some(id=>{
@@ -400,7 +457,7 @@ function nearControl(x,y){
   });
 }
 // ボタンに触れた直後・画面を閉じた直後は、しばらくシャッターを受け付けない
-CONTROL_IDS.concat(['setDone','editDone']).forEach(id=>['pointerdown','touchstart','touchend','click'].forEach(ev=>$(id).addEventListener(ev,e=>{e.stopPropagation();saveGuardUntil=Math.max(saveGuardUntil,Date.now()+800);},{passive:true})));
+CONTROL_IDS.concat(['setDone','editDone','qClose']).forEach(id=>['pointerdown','touchstart','touchend','click'].forEach(ev=>$(id).addEventListener(ev,e=>{e.stopPropagation();saveGuardUntil=Math.max(saveGuardUntil,Date.now()+800);},{passive:true})));
 stage.addEventListener('pointercancel',()=>{stCount=Math.max(0,stCount-1);stTap=null;});
 function mid(a){const n=a.length;return{x:a.reduce((s,o)=>s+o.x,0)/n,y:a.reduce((s,o)=>s+o.y,0)/n};}
 function dist(a){return a.length<2?0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);}
@@ -415,14 +472,46 @@ $('btnSmall').onclick=()=>resize(1/1.15);
 
 // ===== カメラ =====
 function showMsg(t){const m=$('msg');m.innerHTML=t;m.style.display=t?'block':'none';}
+// ===== 広角（0.5倍）切り替え（ver2.3）=====
+// ①カメラのズーム機能が1倍未満まで対応していれば、それを使う（主にAndroid）
+// ②対応していなければ、超広角カメラを別のカメラとして探して切り替える（主にiPhone：「背面超広角カメラ」）
+const lens={cur:null,main:null,ultra:null,mode:'none'}; // mode: 'zoom' | 'device' | 'none'
+async function findLenses(){
+  lens.mode='none';
+  if(zoom.hw&&zoom.min<0.95){ lens.mode='zoom'; }
+  else{
+    try{
+      const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+      const u=devs.find(d=>/ultra ?wide|超広角|ウルトラワイド/i.test(d.label));
+      if(u){ lens.ultra=u.deviceId; if(!lens.main){ const t=stream.getVideoTracks()[0]; lens.main=(t.getSettings&&t.getSettings().deviceId)||null; } if(lens.main&&lens.main!==lens.ultra) lens.mode='device'; }
+    }catch(e){}
+  }
+  updLensBtn();
+}
+function updLensBtn(){
+  const b=$('lensBtn'); b.style.display=lens.mode==='none'?'none':'block';
+  const wide=lens.mode==='zoom'?zoom.z<0.95:(lens.cur&&lens.cur===lens.ultra);
+  b.textContent=wide?'1×':'0.5×';
+}
+$('lensBtn').onclick=async()=>{
+  if(lens.mode==='zoom'){ setZoom(zoom.z<0.95?1:zoom.min); updLensBtn(); return; }
+  if(lens.mode==='device'){
+    lens.cur=(lens.cur===lens.ultra)?lens.main:lens.ultra;
+    await startCam(); toast(lens.cur===lens.ultra?'広角（0.5倍）':'標準（1倍）');
+  }
+};
 async function startCam(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     showMsg('このページではカメラが使えません。<br>https:// で始まるアドレスから開いてください。'); return;
   }
   try{
     if(stream) stream.getTracks().forEach(t=>t.stop());
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:4032},height:{ideal:3024},aspectRatio:{ideal:4/3}}});
+    // できるだけ高い解像度で受け取る（拡大して切り抜いても粗くなりにくいように）
+    const v={width:{ideal:4032},height:{ideal:3024},aspectRatio:{ideal:4/3}};
+    if(lens.cur) v.deviceId={exact:lens.cur}; else v.facingMode={ideal:'environment'};
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:v});
     video.srcObject=stream; await video.play().catch(()=>{});
+    initZoom(); findLenses();
     showMsg('');
   }catch(e){
     showMsg('カメラを起動できませんでした。<br>カメラの使用を「許可」してください。<br><small>（'+e.name+'）</small>');
@@ -441,7 +530,8 @@ const OUT_LONG=1600, JPEG_Q=0.8, WARN_AT=20;
 const toBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',JPEG_Q));
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 // まとめて保存するか（iPhoneは自動でまとめて保存、Androidは撮影ごとに自動保存）
-const batchMode=()=>opt.saveMode==='share'||(opt.saveMode==='auto'&&isIOS);
+const batchMode=()=>true; // ver2.3: Androidもまとめて保存にそろえた
+const useShare=()=>opt.saveMode==='share'||(opt.saveMode==='auto'&&isIOS);
 
 // --- 保存待ちの写真をスマホ内(IndexedDB)に一時保管：ページが読み込み直されても消えないように ---
 let queue=[]; // {id,time,kosyu,board,orig}
@@ -483,7 +573,8 @@ $('shutter').onclick=async()=>{
     const ow=Math.round(vw*sc), oh=Math.round(vh*sc);
     const c=document.createElement('canvas'); c.width=ow; c.height=oh;
     const ctx=c.getContext('2d'); ctx.imageSmoothingQuality='high';
-    ctx.drawImage(video,crop.x,crop.y,vw,vh,0,0,ow,oh);
+    if(zoom.hw||zoom.z<=1) ctx.drawImage(video,crop.x,crop.y,vw,vh,0,0,ow,oh);
+    else { const zw=vw/zoom.z, zh=vh/zoom.z; ctx.drawImage(video,crop.x+(vw-zw)/2,crop.y+(vh-zh)/2,zw,zh,0,0,ow,oh); }
     const orig=await toBlob(c);
     clampBoard();
     drawBoard(ctx,st.bx*ow,st.by*oh,st.bw*Math.min(ow,oh),boardData(time));
@@ -558,26 +649,53 @@ async function downloadFiles(files){
 }
 // まとめて保存：共有メニューを1回だけ開く（iPhoneは「○枚の画像を保存」を押す）
 ['pointerdown','touchstart','touchend','click'].forEach(ev=>$('btnSaveAll').addEventListener(ev,e=>{e.stopPropagation();saveGuardUntil=Date.now()+1500;},{passive:true}));
-$('btnSaveAll').onclick=async()=>{
-  if(!queue.length) return;
+// 「保存」→ まず一覧を出し、要らない写真に×を付けてから保存（ver2.3）
+let qOff=new Set(), qUrls=[];
+$('btnSaveAll').onclick=()=>{ if(!queue.length) return; hideUndo(); qOff=new Set(); renderQ(); $('qm').classList.add('on'); };
+function closeQ(){ $('qm').classList.remove('on'); qUrls.forEach(u=>URL.revokeObjectURL(u)); qUrls=[]; $('qgrid').innerHTML=''; saveGuardUntil=Date.now()+800; }
+$('qClose').onclick=closeQ;
+function renderQ(){
+  qUrls.forEach(u=>URL.revokeObjectURL(u)); qUrls=[];
+  const g=$('qgrid'); g.innerHTML='';
+  queue.forEach(r=>{
+    const d=document.createElement('div'); d.className='qitem'+(qOff.has(r)?' off':'');
+    const u=URL.createObjectURL(r.board); qUrls.push(u);
+    const t=new Date(r.time);
+    d.innerHTML='<img src="'+u+'"><div class="qt">'+p2(t.getHours())+':'+p2(t.getMinutes())+':'+p2(t.getSeconds())+'</div><button class="qx">×</button>';
+    d.querySelector('.qx').onclick=()=>{ qOff.has(r)?qOff.delete(r):qOff.add(r); d.classList.toggle('off',qOff.has(r)); updQBtn(); };
+    g.appendChild(d);
+  });
+  updQBtn();
+}
+function updQBtn(){
+  const n=queue.length-qOff.size;
+  $('qSave').textContent=n?n+'回分（'+n*2+'枚）を保存する'+(qOff.size?'／'+qOff.size+'回分は削除':''):qOff.size+'回分を削除する';
+}
+$('qSave').onclick=async()=>{
   saveGuardUntil=Infinity;
   try{ await saveAll(); } finally { saveGuardUntil=Date.now()+1500; }
 };
-async function saveAll(){
-  hideUndo();
-  const recs=queue.slice(), files=filesOf(recs);
-  try{
-    if(navigator.canShare && navigator.canShare({files})) await navigator.share({files});
-    else await downloadFiles(files);
-  }catch(e){
-    if(e.name==='AbortError') toast('保存を取りやめました（写真は残っています）');
-    else toast('保存できませんでした：'+e.name+'（写真は残っています）');
-    return;
-  }
+async function removeRecs(recs){
   const ids=recs.map(r=>r.id).filter(x=>x!=null);
   try{ await dbDo('readwrite',s=>{ids.forEach(id=>s.delete(id));}); }catch(e){}
   queue=queue.filter(r=>!recs.includes(r)); updateBadge();
-  toast(recs.length*2+'枚を保存しました');
+}
+async function saveAll(){
+  const drop=queue.filter(r=>qOff.has(r)), recs=queue.filter(r=>!qOff.has(r));
+  if(recs.length){
+    const files=filesOf(recs); // 共有メニューは押した直後に開く必要があるので、先に何も待たない
+    try{
+      if(useShare() && navigator.canShare && navigator.canShare({files})) await navigator.share({files});
+      else await downloadFiles(files);
+    }catch(e){
+      if(e.name==='AbortError') toast('保存を取りやめました（写真は残っています）');
+      else toast('保存できませんでした：'+e.name+'（写真は残っています）');
+      return;
+    }
+  }
+  await removeRecs(recs.concat(drop));
+  closeQ();
+  toast((recs.length?recs.length*2+'枚を保存しました':'')+(drop.length?(recs.length?'／':'')+drop.length+'回分を削除しました':''));
 }
 loadQueue();
 if(!load('gc_hint19',false)){ setTimeout(()=>toast('黒板以外をタップで撮影／黒板をタップで入力'),800); store('gc_hint19',true); }
