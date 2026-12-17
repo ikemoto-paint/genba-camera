@@ -180,7 +180,7 @@ button{font-family:inherit}
     <div class="row"><span>項目</span>
       <select id="o_field"><option value="koji">工事名</option><option value="kosyu">工種</option><option value="sokuten">測点</option><option value="naiyo">施工内容</option><option value="seko">施工者</option></select></div>
     <div id="hlist" style="margin-top:6px"></div>
-    <div class="note" style="margin-top:16px">現場写真カメラ ver2.1</div>
+    <div class="note" style="margin-top:16px">現場写真カメラ ver2.2</div>
   </div>
 </div>
 
@@ -386,8 +386,21 @@ stage.addEventListener('pointerup',e=>{
   const tap=stTap&&Date.now()-stTap.t<600; stTap=null;
   if(!tap) return;
   if(document.querySelector('.modal.on')) return;
+  if(nearControl(e.clientX,e.clientY)) return; // ボタンの押し損ねで撮影しない
   $('shutter').onclick();
 });
+// ボタン（設定・保存・取り消し・黒板の大きさ）とその周り24pxは撮影しない「余白」にする
+const CONTROL_IDS=['btnSet','btnSaveAll','undo','btnSmall','btnBig'];
+function nearControl(x,y){
+  const M=24;
+  return CONTROL_IDS.some(id=>{
+    const el=$(id); if(!el||el.offsetParent===null&&getComputedStyle(el).position!=='fixed') return false;
+    const r=el.getBoundingClientRect(); if(!r.width) return false;
+    return x>=r.left-M&&x<=r.right+M&&y>=r.top-M&&y<=r.bottom+M;
+  });
+}
+// ボタンに触れた直後・画面を閉じた直後は、しばらくシャッターを受け付けない
+CONTROL_IDS.concat(['setDone','editDone']).forEach(id=>['pointerdown','touchstart','touchend','click'].forEach(ev=>$(id).addEventListener(ev,e=>{e.stopPropagation();saveGuardUntil=Math.max(saveGuardUntil,Date.now()+800);},{passive:true})));
 stage.addEventListener('pointercancel',()=>{stCount=Math.max(0,stCount-1);stTap=null;});
 function mid(a){const n=a.length;return{x:a.reduce((s,o)=>s+o.x,0)/n,y:a.reduce((s,o)=>s+o.y,0)/n};}
 function dist(a){return a.length<2?0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);}
