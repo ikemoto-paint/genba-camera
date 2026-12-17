@@ -13,14 +13,16 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#000;color:#222;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;overflow:hidden}
 button{font-family:inherit}
-#stage{position:fixed;left:0;right:0;top:0;bottom:calc(110px + env(safe-area-inset-bottom));overflow:hidden;background:#000}
+#stage{position:fixed;left:0;right:0;top:0;bottom:0;overflow:hidden;background:#000}
 #frame{position:absolute;overflow:hidden;background:#111}
 #video{position:absolute}
 #ov{position:absolute;touch-action:none;cursor:move}
 #ov canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
-#topbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;z-index:5}
-.tb{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:22px;padding:10px 16px;font-size:16px;font-weight:bold}
-#bottom{position:fixed;left:0;right:0;bottom:0;height:calc(110px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:space-around;background:#000}
+#topbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;pointer-events:none;display:flex;justify-content:space-between;gap:8px;z-index:5}
+.tb{pointer-events:auto;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:22px;padding:10px 16px;font-size:16px;font-weight:bold}
+#bottom{position:fixed;left:0;right:0;bottom:0;height:calc(90px + env(safe-area-inset-bottom));padding:0 16px env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+#bottom .sz{pointer-events:auto;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35)}
+#shutter,#btnEdit{display:none!important}
 #shutter{width:76px;height:76px;border-radius:50%;background:#fff;border:6px solid #888;box-shadow:0 0 0 3px #fff}
 #shutter:active{background:#ddd}
 .sz{width:56px;height:56px;border-radius:50%;background:#333;color:#fff;border:none;font-size:13px;font-weight:bold;line-height:1.2}
@@ -61,20 +63,23 @@ button{font-family:inherit}
 .btn2{background:#1e5638;color:#fff;border:none;border-radius:8px;padding:10px 14px;font-size:15px;font-weight:bold}
 #hlist div{display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:1px solid #eee;padding:8px 10px;font-size:15px;word-break:break-all}
 #hlist button{border:none;background:#c0392b;color:#fff;border-radius:6px;padding:6px 10px;margin-left:8px;flex-shrink:0}
-.tb.save{position:fixed;z-index:6;bottom:calc(122px + env(safe-area-inset-bottom));left:50%;font-size:17px;transform:translateX(-50%);background:#2c7a4b;border-color:#fff;white-space:nowrap}
+.tb.save{position:fixed;z-index:6;top:calc(66px + env(safe-area-inset-top));left:50%;font-size:17px;transform:translateX(-50%);background:#2c7a4b;border-color:#fff;white-space:nowrap}
 .tb.save.warn{background:#c0392b;border-color:#fff;animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.55}}
+#undo{position:fixed;z-index:7;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;align-items:center;gap:10px;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:6px 8px}
+#undo.on{display:flex}
+#undoImg{width:72px;height:54px;object-fit:cover;border-radius:6px;background:#333}
+#undoBtn{background:#c0392b;color:#fff;border:none;border-radius:8px;padding:12px 14px;font-size:16px;font-weight:bold;white-space:nowrap}
 #toast{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;z-index:50;display:none;white-space:nowrap}
 
 /* ===== 横向き：操作ボタンを右側に縦並びにして、写真を大きく ===== */
 @media (orientation: landscape) and (max-height: 600px){
-  #stage{top:0;bottom:0;left:env(safe-area-inset-left);right:calc(96px + env(safe-area-inset-right))}
-  #bottom{top:0;bottom:0;left:auto;right:0;width:calc(96px + env(safe-area-inset-right));height:auto;
-    flex-direction:column;justify-content:center;gap:14px;padding:0 env(safe-area-inset-right) 0 0}
+  #stage{top:0;bottom:0;left:0;right:0}
+  #bottom{top:auto;bottom:8px;left:auto;right:0;width:calc(96px + env(safe-area-inset-right));height:auto;
+    flex-direction:column;justify-content:flex-end;gap:14px;padding:0 env(safe-area-inset-right) 0 0}
   #shutter{width:68px;height:68px}
   .sz{width:52px;height:52px;font-size:12px}
-  #topbar{top:6px;bottom:6px;left:auto;right:calc(4px + env(safe-area-inset-right));width:88px;
-    flex-direction:column;justify-content:space-between;pointer-events:none}
+  #topbar{top:6px;left:auto;right:calc(4px + env(safe-area-inset-right));width:88px;pointer-events:none}
   .tb{pointer-events:auto;font-size:12px;padding:6px 4px;border-radius:12px;line-height:1.3;background:#222}
 }
 
@@ -82,6 +87,7 @@ button{font-family:inherit}
 @media (orientation: landscape){
   #pv.on{display:block}
   #pvInfo{display:none}
+  #undo{left:calc(8px + env(safe-area-inset-left));bottom:8px;transform:none}
   .tb.save{top:8px;bottom:auto;left:calc(8px + env(safe-area-inset-left));transform:none;font-size:15px}
   #pvImg{position:absolute;top:0;left:env(safe-area-inset-left);height:100%;
     width:calc(100% - 150px - env(safe-area-inset-left) - env(safe-area-inset-right))}
@@ -112,6 +118,7 @@ button{font-family:inherit}
   <button class="sz" id="btnBig">黒板<br>大きく</button>
 </div>
 <div id="flash"></div>
+<div id="undo"><img id="undoImg" alt=""><button id="undoBtn">↶ 取り消し</button></div>
 
 <!-- 黒板の入力 -->
 <div class="modal" id="edit">
@@ -145,7 +152,12 @@ button{font-family:inherit}
   <div class="mhead"><b>設定</b><button id="setDone">閉じる</button></div>
   <div class="mbody">
     <div class="sec">黒板</div>
-    <div class="row"><span>施工者の欄を表示</span><input type="checkbox" class="sw" id="o_seko"></div>
+    <div class="row"><span>黒板の色</span>
+      <select id="o_color"><option value="green">黒板（緑）</option><option value="black">黒板（黒）</option><option value="white">ホワイトボード</option></select></div>
+    <div class="row"><span>レイアウト</span>
+      <select id="o_layout"><option value="std">標準（全項目）</option><option value="simple">簡易（工事名・工種・内容）</option><option value="memo">メモ（工事名・内容）</option></select></div>
+    <canvas id="setPrev" style="width:100%;max-width:360px;display:block;margin:8px auto 0"></canvas>
+    <div class="row"><span>施工者の欄を表示（標準のみ）</span><input type="checkbox" class="sw" id="o_seko"></div>
     <div class="row"><span>撮影日の書き方</span>
       <select id="o_wareki"><option value="0">2026年12月16日</option><option value="1">令和8年12月16日</option></select></div>
     <div class="row"><span>黒板の位置</span><button class="btn2" id="o_reset">左下に戻す</button></div>
@@ -168,7 +180,7 @@ button{font-family:inherit}
     <div class="row"><span>項目</span>
       <select id="o_field"><option value="koji">工事名</option><option value="kosyu">工種</option><option value="sokuten">測点</option><option value="naiyo">施工内容</option><option value="seko">施工者</option></select></div>
     <div id="hlist" style="margin-top:6px"></div>
-    <div class="note" style="margin-top:16px">現場写真カメラ ver1.7</div>
+    <div class="note" style="margin-top:16px">現場写真カメラ ver2.1</div>
   </div>
 </div>
 
@@ -185,7 +197,7 @@ const load = (k,d) => { try { const v = JSON.parse(localStorage.getItem(k)); ret
 const store = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
 
 let st   = Object.assign({koji:'',kosyu:'',sokuten:'',naiyo:'',seko:'',bx:null,by:null,bw:0.5}, load('gc_state',{}));
-let opt  = Object.assign({showSeko:true, wareki:false, saveMode:'auto', commonUrl:''}, load('gc_opt',{}));
+let opt  = Object.assign({boardColor:'green', boardLayout:'std', showSeko:true, wareki:false, saveMode:'auto', commonUrl:''}, load('gc_opt',{}));
 let hist = Object.assign({koji:[],kosyu:[],sokuten:[],naiyo:[],seko:[]}, load('gc_hist',{}));
 let common = Object.assign({koji:[],kosyu:[],sokuten:[],naiyo:[],seko:[]}, load('gc_common',{}));
 let commonAt = load('gc_common_at','');
@@ -239,44 +251,60 @@ function drawWrapped(ctx,text,x,y,w,h,maxS){
   ctx.textBaseline='top';
   lines.slice(0,n).forEach((L,i)=>ctx.fillText(L,x,y+i*lh+s*0.1));
 }
+// ===== 黒板の色・レイアウト（ver2.0）=====
+const BOARD_COLORS={
+  green:{frame:'#b9bdc2',bg1:'#24603f',bg2:'#1b4f33',line:'#efefe6',text:'#f7f7f0'},           // 黒板（緑）
+  white:{frame:'#8f969e',bg1:'#ffffff',bg2:'#eef1f4',line:'#2b3a55',text:'#14213d'},           // ホワイトボード
+  black:{frame:'#7a6a55',bg1:'#2f3233',bg2:'#232526',line:'#e9e6dc',text:'#f4f1e8'}            // 黒板（黒）
+};
+// 各レイアウトで使う項目
+const LAYOUT_FIELDS={
+  std:['koji','kosyu','sokuten','naiyo','seko'],
+  simple:['koji','kosyu','naiyo'],
+  memo:['koji','naiyo']
+};
+const hasDate=lay=>lay!=='memo';
 function drawBoard(ctx,X,Y,W,d){
-  const H=W*0.75;
+  const H=W*0.75, C=BOARD_COLORS[d.color]||BOARD_COLORS.green, lay=LAYOUT_FIELDS[d.layout]?d.layout:'std';
   ctx.save();
-  rr(ctx,X,Y,W,H,W*0.015); ctx.fillStyle='#b9bdc2'; ctx.fill();
+  rr(ctx,X,Y,W,H,W*0.015); ctx.fillStyle=C.frame; ctx.fill();
   const t=W*0.022, ix=X+t, iy=Y+t, iw=W-2*t, ih=H-2*t;
-  const g=ctx.createLinearGradient(ix,iy,ix+iw,iy+ih); g.addColorStop(0,'#24603f'); g.addColorStop(1,'#1b4f33');
+  const g=ctx.createLinearGradient(ix,iy,ix+iw,iy+ih); g.addColorStop(0,C.bg1); g.addColorStop(1,C.bg2);
   ctx.fillStyle=g; ctx.fillRect(ix,iy,iw,ih);
   const p=iw*0.035, lw=Math.max(1,W*0.0045);
-  ctx.strokeStyle='#efefe6'; ctx.lineWidth=lw; ctx.fillStyle='#f7f7f0';
+  ctx.strokeStyle=C.line; ctx.lineWidth=lw; ctx.fillStyle=C.text;
   const rowH=ih*0.115, tx=ix+p, tw=iw-2*p, labW=tw*0.2, ty=iy+p, fs=rowH*0.6;
-  // 上3行
-  ctx.strokeRect(tx,ty,tw,rowH*3);
-  line(ctx,tx,ty+rowH,tx+tw,ty+rowH); line(ctx,tx,ty+rowH*2,tx+tw,ty+rowH*2);
-  line(ctx,tx+labW,ty,tx+labW,ty+rowH*3);
-  const labs=['工事名','工　種','測　点'], vals=[d.koji,d.kosyu,d.sokuten];
-  for(let i=0;i<3;i++){
-    fitText(ctx,labs[i],tx+labW*0.1,ty+rowH*(i+0.52),labW*0.8,fs);
-    fitText(ctx,vals[i],tx+labW+p*0.5,ty+rowH*(i+0.52),tw-labW-p,fs);
+  const labRow=(y,lab,val)=>{
+    ctx.strokeRect(tx,y,tw,rowH); line(ctx,tx+labW,y,tx+labW,y+rowH);
+    fitText(ctx,lab,tx+labW*0.1,y+rowH*0.52,labW*0.8,fs);
+    fitText(ctx,val,tx+labW+p*0.5,y+rowH*0.52,tw-labW-p,fs);
+  };
+  const dateRight=(yMid)=>{ // 撮影日：枠線なし・右寄せ
+    ctx.save(); ctx.font=FONT(fs); const s=d.date, w=Math.min(ctx.measureText(s).width,tw*0.8);
+    fitText(ctx,s,tx+tw-w,yMid,w,fs); ctx.restore();
+  };
+  let top=ty, bottom=iy+ih-p;
+  if(lay==='std'){
+    labRow(ty,'工事名',d.koji); labRow(ty+rowH,'工　種',d.kosyu); labRow(ty+rowH*2,'測　点',d.sokuten);
+    top=ty+rowH*3;
+    if(d.showSeko){ bottom-=rowH; labRow(bottom,'施工者',d.seko); }
+    bottom-=rowH; dateRight(bottom+rowH*0.5);
+  }else if(lay==='simple'){
+    labRow(ty,'工事名',d.koji); labRow(ty+rowH,'工　種',d.kosyu);
+    top=ty+rowH*2;
+    bottom-=rowH; dateRight(bottom+rowH*0.5);
+  }else{ // memo：工事名を見出しに、施工内容を大きく
+    fitText(ctx,d.koji,tx,ty+rowH*0.55,tw,fs*1.05);
+    line(ctx,tx,ty+rowH*1.1,tx+tw,ty+rowH*1.1);
+    top=ty+rowH*1.1;
   }
-  // 最下行
-  const by=iy+ih-p-rowH, half=d.showSeko?tw*0.5:tw;
-  ctx.strokeRect(tx,by,tw,rowH);
-  line(ctx,tx+labW,by,tx+labW,by+rowH);
-  fitText(ctx,'撮影日',tx+labW*0.1,by+rowH*0.52,labW*0.8,fs);
-  fitText(ctx,d.date,tx+labW+p*0.4,by+rowH*0.52,half-labW-p*0.8,fs);
-  if(d.showSeko){
-    line(ctx,tx+half,by,tx+half,by+rowH);
-    line(ctx,tx+half+labW,by,tx+half+labW,by+rowH);
-    fitText(ctx,'施工者',tx+half+labW*0.1,by+rowH*0.52,labW*0.8,fs);
-    fitText(ctx,d.seko,tx+half+labW+p*0.4,by+rowH*0.52,half-labW-p*0.8,fs);
-  }
-  // 施工内容（測点の下の余白）
-  const cy=ty+rowH*3+p*0.6, ch=by-p*0.6-cy;
-  drawWrapped(ctx,d.naiyo,tx+p*0.4,cy,tw-p*0.8,ch,fs);
+  // 施工内容（残りの余白）
+  const cy=top+p*0.6, ch=bottom-p*0.4-cy;
+  drawWrapped(ctx,d.naiyo,tx+p*0.4,cy,tw-p*0.8,ch,lay==='std'?fs:fs*1.5);
   ctx.restore();
 }
 function boardData(date){
-  return {koji:st.koji,kosyu:st.kosyu,sokuten:st.sokuten,naiyo:st.naiyo,seko:st.seko,showSeko:opt.showSeko,date:dateStr(date||new Date())};
+  return {koji:st.koji,kosyu:st.kosyu,sokuten:st.sokuten,naiyo:st.naiyo,seko:st.seko,showSeko:opt.showSeko,color:opt.boardColor,layout:opt.boardLayout,date:dateStr(date||new Date())};
 }
 
 // ===== 黒板の位置（写真に対する割合で保持）=====
@@ -316,9 +344,12 @@ function placeBoard(){
 
 // 指で移動・2本指で拡大縮小
 const ptrs=new Map();
-ov.addEventListener('pointerdown',e=>{ov.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});});
+let ovTap=null; // 黒板をタップ（動かさずに短く触れる）→ 黒板の入力画面
+ov.addEventListener('pointerdown',e=>{e.stopPropagation();ov.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  ovTap=ptrs.size===1?{x:e.clientX,y:e.clientY,t:Date.now()}:null;});
 ov.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId)) return;
+  if(ovTap&&Math.hypot(e.clientX-ovTap.x,e.clientY-ovTap.y)>10) ovTap=null;
   const prev=[...ptrs.values()].map(o=>({...o}));
   const prevMid=mid(prev), prevDist=dist(prev);
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -334,8 +365,30 @@ ov.addEventListener('pointermove',e=>{
   st.bx+=(cm.x-prevMid.x)/disp.w; st.by+=(cm.y-prevMid.y)/disp.h;
   placeBoard();
 });
-const endPtr=e=>{ptrs.delete(e.pointerId);saveSt();};
-ov.addEventListener('pointerup',endPtr); ov.addEventListener('pointercancel',endPtr);
+const endPtr=e=>{e.stopPropagation();ptrs.delete(e.pointerId);saveSt();};
+ov.addEventListener('pointerup',e=>{
+  const tap=ovTap&&ptrs.size===1&&Date.now()-ovTap.t<600; ovTap=null; endPtr(e);
+  if(tap) openEdit();
+});
+ov.addEventListener('pointercancel',e=>{ovTap=null;endPtr(e);});
+
+// 黒板以外をタップ → 撮影（誤撮影防止：指1本で、動かさず、短く触れたときだけ）
+let stTap=null, stCount=0;
+stage.addEventListener('pointerdown',e=>{
+  if(ov.contains(e.target)) return;
+  stCount++;
+  stTap=stCount===1?{x:e.clientX,y:e.clientY,t:Date.now()}:null;
+});
+stage.addEventListener('pointermove',e=>{ if(stTap&&Math.hypot(e.clientX-stTap.x,e.clientY-stTap.y)>12) stTap=null; });
+stage.addEventListener('pointerup',e=>{
+  if(ov.contains(e.target)) return;
+  stCount=Math.max(0,stCount-1);
+  const tap=stTap&&Date.now()-stTap.t<600; stTap=null;
+  if(!tap) return;
+  if(document.querySelector('.modal.on')) return;
+  $('shutter').onclick();
+});
+stage.addEventListener('pointercancel',()=>{stCount=Math.max(0,stCount-1);stTap=null;});
 function mid(a){const n=a.length;return{x:a.reduce((s,o)=>s+o.x,0)/n,y:a.reduce((s,o)=>s+o.y,0)/n};}
 function dist(a){return a.length<2?0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);}
 function resize(f){
@@ -405,8 +458,9 @@ function updateBadge(){
   b.classList.toggle('warn',n>=WARN_AT);
 }
 
-let busy=false;
+let busy=false, saveGuardUntil=0; // 保存操作の直後はシャッターを受け付けない（誤撮影防止）
 $('shutter').onclick=async()=>{
+  if(Date.now()<saveGuardUntil) return;
   if(!vw){ toast('カメラが準備できていません'); return; }
   if(busy) return; busy=true;
   try{
@@ -428,12 +482,45 @@ $('shutter').onclick=async()=>{
       queue.push(rec); updateBadge();
       const n=queue.length;
       toast(n>=WARN_AT?'たまりました（'+n+'回分）。「保存」を押してください':'保存待ち '+n+' 回分');
+      showUndo(rec,null);
     }else{
-      await downloadFiles(filesOf([rec]));
-      toast('2枚保存しました');
+      // 撮影ごとに保存する機種：取り消せるよう、少し待ってから保存
+      flushPending();
+      const timer=setTimeout(()=>{ pending=null; downloadFiles(filesOf([rec])); toast('2枚保存しました'); },UNDO_MS);
+      pending={rec,timer};
+      showUndo(rec,timer);
     }
   } finally { busy=false; }
 };
+
+// ===== 撮影の取り消し（ver2.1）：撮影直後に小さく写真を出し、数秒間だけ取り消せる =====
+const UNDO_MS=4000;
+let undoRec=null, undoHide=null, pending=null, undoUrl=null;
+function flushPending(){ // 前の写真の保存待ちがあれば、すぐ保存する
+  if(!pending) return; clearTimeout(pending.timer); const r=pending.rec; pending=null;
+  downloadFiles(filesOf([r]));
+}
+function showUndo(rec){
+  undoRec=rec;
+  if(undoUrl) URL.revokeObjectURL(undoUrl);
+  undoUrl=URL.createObjectURL(rec.board); $('undoImg').src=undoUrl;
+  $('undo').classList.add('on');
+  clearTimeout(undoHide); undoHide=setTimeout(hideUndo,UNDO_MS);
+}
+function hideUndo(){ $('undo').classList.remove('on'); undoRec=null; }
+['pointerdown','touchstart','touchend','click'].forEach(ev=>$('undo').addEventListener(ev,e=>{e.stopPropagation();saveGuardUntil=Date.now()+800;},{passive:true}));
+$('undoBtn').onclick=async()=>{
+  const rec=undoRec; if(!rec) return;
+  hideUndo(); clearTimeout(undoHide);
+  if(pending&&pending.rec===rec){ clearTimeout(pending.timer); pending=null; }
+  else{
+    if(rec.id!=null){ try{ await dbDo('readwrite',s=>s.delete(rec.id)); }catch(e){} }
+    queue=queue.filter(r=>r!==rec); updateBadge();
+  }
+  toast('取り消しました');
+};
+window.addEventListener('pagehide',flushPending);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushPending(); });
 
 function fileBase(t,kosyu){
   t=new Date(t);
@@ -457,8 +544,14 @@ async function downloadFiles(files){
   }
 }
 // まとめて保存：共有メニューを1回だけ開く（iPhoneは「○枚の画像を保存」を押す）
+['pointerdown','touchstart','touchend','click'].forEach(ev=>$('btnSaveAll').addEventListener(ev,e=>{e.stopPropagation();saveGuardUntil=Date.now()+1500;},{passive:true}));
 $('btnSaveAll').onclick=async()=>{
   if(!queue.length) return;
+  saveGuardUntil=Infinity;
+  try{ await saveAll(); } finally { saveGuardUntil=Date.now()+1500; }
+};
+async function saveAll(){
+  hideUndo();
   const recs=queue.slice(), files=filesOf(recs);
   try{
     if(navigator.canShare && navigator.canShare({files})) await navigator.share({files});
@@ -472,13 +565,14 @@ $('btnSaveAll').onclick=async()=>{
   try{ await dbDo('readwrite',s=>{ids.forEach(id=>s.delete(id));}); }catch(e){}
   queue=queue.filter(r=>!recs.includes(r)); updateBadge();
   toast(recs.length*2+'枚を保存しました');
-};
+}
 loadQueue();
+if(!load('gc_hint19',false)){ setTimeout(()=>toast('黒板以外をタップで撮影／黒板をタップで入力'),800); store('gc_hint19',true); }
 
 // ===== 候補 =====
 function addHistory(){
   for(const k of FIELDS){
-    if(k==='seko'&&!opt.showSeko) continue;
+    if(!usesField(k)) continue;
     const v=(st[k]||'').trim(); if(!v) continue;
     hist[k]=[v,...hist[k].filter(x=>x!==v)].slice(0,100);
   }
@@ -521,21 +615,32 @@ function drawEditPrev(){
   c.width=Math.round(w*dpr); c.height=Math.round(w*0.75*dpr);
   drawBoard(c.getContext('2d'),0,0,c.width,boardData());
 }
-$('btnEdit').onclick=()=>{
+$('btnEdit').onclick=()=>openEdit();
+function openEdit(){
   FIELDS.forEach(k=>$('f_'+k).value=st[k]||'');
-  $('sekoBlock').style.display=opt.showSeko?'block':'none';
+  FIELDS.forEach(k=>{const on=usesField(k)?'':'none'; const fw=$('f_'+k).parentElement; fw.style.display=on; if(fw.previousElementSibling) fw.previousElementSibling.style.display=on; });
+  $('sekoBlock').style.display=usesField('seko')?'block':'none';
   $('edit').classList.add('on'); drawEditPrev();
-};
+}
 $('editDone').onclick=()=>{ document.activeElement&&document.activeElement.blur(); $('edit').classList.remove('on'); placeBoard(); };
 
 // ===== 設定 =====
 $('btnSet').onclick=()=>{
+  $('o_color').value=opt.boardColor; $('o_layout').value=opt.boardLayout; drawSetPrev();
   $('o_seko').checked=opt.showSeko; $('o_wareki').value=opt.wareki?'1':'0'; $('o_save').value=opt.saveMode;
   $('o_url').value=opt.commonUrl||DEFAULT_COMMON_URL; showStat(); renderHist();
   $('setm').classList.add('on');
 };
 $('setDone').onclick=()=>{ $('setm').classList.remove('on'); placeBoard(); };
-$('o_seko').onchange=e=>{opt.showSeko=e.target.checked;store('gc_opt',opt);};
+$('o_seko').onchange=e=>{opt.showSeko=e.target.checked;store('gc_opt',opt);drawSetPrev();};
+$('o_color').onchange=e=>{opt.boardColor=e.target.value;store('gc_opt',opt);drawSetPrev();};
+$('o_layout').onchange=e=>{opt.boardLayout=e.target.value;store('gc_opt',opt);drawSetPrev();};
+function drawSetPrev(){
+  const c=$('setPrev'), w=Math.min(c.parentElement.clientWidth||320,360), dpr=window.devicePixelRatio||1;
+  c.style.height=(w*0.75)+'px'; c.width=Math.round(w*dpr); c.height=Math.round(w*0.75*dpr);
+  drawBoard(c.getContext('2d'),0,0,c.width,boardData());
+}
+function usesField(k){ const f=LAYOUT_FIELDS[opt.boardLayout]||LAYOUT_FIELDS.std; return f.includes(k)&&(k!=='seko'||opt.showSeko); }
 $('o_wareki').onchange=e=>{opt.wareki=e.target.value==='1';store('gc_opt',opt);};
 $('o_save').onchange=e=>{opt.saveMode=e.target.value;store('gc_opt',opt);};
 $('o_reset').onclick=()=>{st.bx=null;st.by=null;st.bw=0.5;saveSt();toast('黒板を左下に戻しました');};
