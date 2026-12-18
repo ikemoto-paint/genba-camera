@@ -11,7 +11,8 @@
 <title>現場写真カメラ</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#000;color:#222;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;overscroll-behavior:none;background:#000;color:#222;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;overflow:hidden}
+body{position:fixed;inset:0;width:100%} /* ver2.8: iPhoneでページ全体がずれる（スクロールする）のを止める */
 button{font-family:inherit}
 #stage{position:fixed;left:0;right:0;top:0;bottom:0;overflow:hidden;background:#000}
 #frame{position:absolute;overflow:hidden;background:#111}
@@ -224,7 +225,7 @@ button{font-family:inherit}
     <div id="hlist" style="margin-top:6px"></div>
     <div class="row"><span>タッチ確認モード（不具合調査用）</span><input type="checkbox" class="sw" id="o_dbg"></div>
     <button id="setDone2" style="width:100%;margin-top:20px;padding:16px;font-size:18px;font-weight:bold;border:none;border-radius:10px;background:#1e5638;color:#fff">閉じる</button>
-    <div class="note" style="margin-top:16px">現場写真カメラ ver2.7</div>
+    <div class="note" style="margin-top:16px">現場写真カメラ ver2.8</div>
   </div>
 </div>
 
@@ -799,6 +800,9 @@ $('btnSet').onclick=()=>{
 $('setDone').onclick=()=>{ document.activeElement&&document.activeElement.blur(); setTimeout(()=>{ $('setm').classList.remove('on'); placeBoard(); },50); };
 document.querySelectorAll('#setm select').forEach(el=>{ el.addEventListener('change',()=>{el.blur();resetView();}); el.addEventListener('blur',resetView); });
 $('setDone2').onclick=()=>$('setDone').onclick();
+// ver2.8: iPhone縦画面で、ツールバーの出入りなどでページ全体が上にずれ、ボタンの押せる位置が食い違う不具合の対策。ずれたら即座に戻す
+window.addEventListener('scroll',()=>{ const a=document.activeElement; if(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.type!=='range'&&a.type!=='checkbox') return; if(scrollX||scrollY) window.scrollTo(0,0); },{passive:true});
+document.addEventListener('focusout',()=>setTimeout(()=>{ if(scrollX||scrollY) window.scrollTo(0,0); },100));
 // ===== タッチ確認モード（ver2.7・不具合調査用）：触った場所に赤い点、そこにある部品名などを表示 =====
 let dbgOn=!!load('gc_dbg',false), dbgLines=[];
 $('o_dbg').checked=dbgOn;
