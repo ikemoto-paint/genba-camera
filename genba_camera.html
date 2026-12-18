@@ -84,6 +84,8 @@ button{font-family:inherit}
 .qitem.off img{opacity:.3;filter:grayscale(1)}
 .qitem.off .qx{background:#c0392b}
 .qitem.off::after{content:"保存しない";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#c0392b;color:#fff;font-weight:bold;padding:4px 10px;border-radius:6px;font-size:14px}
+#qSend{width:100%;margin-top:10px;padding:16px;font-size:17px;font-weight:bold;border:none;border-radius:10px;background:#1f3a6d;color:#fff}
+.qitem .qf{position:absolute;left:4px;top:4px;display:flex;gap:4px}.qitem .qf span{background:#1f9d63;color:#fff;font-size:11px;font-weight:bold;border-radius:4px;padding:2px 5px}
 #qSave{width:100%;margin-top:14px;padding:16px;font-size:18px;font-weight:bold;border:none;border-radius:10px;background:#2c7a4b;color:#fff}
 .tb.gear{width:60px;height:60px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
 #szWrap{pointer-events:auto;flex:1;display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);border-radius:30px;padding:6px 18px 6px 14px;color:#fff;font-size:12px;font-weight:bold;line-height:1.2;text-align:center}
@@ -94,6 +96,20 @@ button{font-family:inherit}
 #szR::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:#2c7a4b;border:3px solid #fff}
 #dbg{position:fixed;z-index:9999;left:4px;right:4px;top:40%;background:rgba(255,255,255,.92);color:#000;font:12px/1.4 monospace;padding:6px;border:2px solid #c00;pointer-events:none;white-space:pre-wrap;word-break:break-all;display:none}
 .dbgdot{position:fixed;z-index:9999;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(255,0,0,.6);border:2px solid #fff;pointer-events:none}
+.modal-bg{position:fixed;inset:0;background:rgba(20,26,40,.5);z-index:70;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-bg.open{display:flex}
+.rmodal{background:#fff;width:100%;max-width:440px;border-radius:16px;padding:18px 16px;max-height:88vh;overflow:auto;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+.result-box{text-align:center;padding-top:6px}
+.result-icon{width:56px;height:56px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:#fff}
+.result-icon.ok{background:#1f9d63}.result-icon.ng{background:#d0492f}.result-icon.warn{background:#ff6a13}
+.result-title{font-size:18px;font-weight:800;margin-bottom:8px;line-height:1.5}
+.result-title.ok{color:#1f9d63}.result-title.ng{color:#d0492f}.result-title.warn{color:#e85d05}
+.result-msg{font-size:15px;line-height:1.7;color:#16243a;text-align:left;margin-bottom:4px}
+.result-detail{font-size:11px;color:#647089;margin-top:8px;text-align:left;word-break:break-all}
+.result-ok-btn{width:100%;margin-top:14px;background:#1f3a6d;color:#fff;border:0;border-radius:10px;padding:14px;font-size:16px;font-weight:700;font-family:inherit}
+.result-ok-btn:active{background:#152a52}
+#askBtns button{width:100%;margin-top:10px;border:0;border-radius:10px;padding:14px;font-size:16px;font-weight:700;font-family:inherit}
+#askBtns .b1{background:#1f3a6d;color:#fff}#askBtns .b2{background:#fff;color:#d0492f;border:1px solid #d0492f}#askBtns .b3{background:#fff;color:#16243a;border:1px solid #d8e2f0}
 #toast{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;z-index:50;display:none;white-space:nowrap}
 
 /* ===== 横向き：操作ボタンを右側に縦並びにして、写真を大きく ===== */
@@ -173,6 +189,9 @@ button{font-family:inherit}
       <div class="fl">撮影日</div>
       <div class="row" style="margin-top:0"><span>撮影した日を自動で入れる</span><input type="checkbox" class="sw" id="f_dauto"></div>
       <div class="fw" id="fdw" style="margin-top:6px"><input type="date" id="f_date"></div>
+    <div class="row"><span>撮影日の書き方</span>
+      <select id="o_wareki"><option value="0">2026年12月16日</option><option value="1">令和8年12月16日</option></select></div>
+    <div class="row"><span>撮影日に曜日を付ける</span><input type="checkbox" class="sw" id="o_youbi"></div>
       <div class="note" id="fdnote">日付を指定すると、自動に戻すまでその日付のまま撮影されます。</div>
     </div>
     <div class="note" style="margin-top:14px">緑色の候補は会社共通の候補です。</div>
@@ -186,7 +205,50 @@ button{font-family:inherit}
   <div class="mbody">
     <div class="note" style="font-size:14px;color:#333">要らない写真は × を押すと「保存しない」になります（もう一度押すと元に戻ります）。<br>「保存しない」にした写真は、保存のときに削除されます。</div>
     <div class="qgrid" id="qgrid"></div>
+    <label style="display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:#333"><input type="checkbox" class="sw" id="qKeep">スマホ保存のあとも一覧に残す<br>（あとでdemen写真にも送りたいとき）</label>
     <button id="qSave"></button>
+    <button id="qSend">demen写真へ送る（作業日報と同じ場所）</button>
+  </div>
+</div>
+
+<!-- demen写真へ送る（ver3.0）-->
+<div class="modal" id="sendm">
+  <div class="mhead"><b>demen写真へ送る</b><button id="sBack">戻る</button></div>
+  <div class="mbody">
+    <div class="note" style="font-size:14px;color:#333" id="s_info"></div>
+    <div class="fl">取引先名</div>
+    <div class="fw"><input id="s_client" list="dl_client" autocomplete="off"></div><datalist id="dl_client"></datalist>
+    <div class="fl">現場名</div>
+    <div class="fw"><input id="s_site" list="dl_site" autocomplete="off"></div><datalist id="dl_site"></datalist>
+    <div class="fl">入力者</div>
+    <div class="fw"><input id="s_op" autocomplete="off" placeholder="例）池本 太郎"></div>
+    <div class="note">作業日報ツールの「写真だけ送信」と同じく、マイドライブの「demen写真 / 取引先_現場名 / 送信日時_入力者」に保存され、「写真記録」シートに記録されます。送るのは黒板ありの写真だけです。</div>
+    <button id="sGo" style="width:100%;margin-top:16px;padding:16px;font-size:18px;font-weight:bold;border:none;border-radius:10px;background:#ff6a13;color:#fff">送信する</button>
+  </div>
+</div>
+
+<!-- 送信結果（作業日報ツールと同じ見た目・OKを押すまで消えない）-->
+<div class="modal-bg" id="resultModal">
+  <div class="rmodal">
+    <div class="result-box">
+      <div class="result-icon" id="resultIcon"></div>
+      <div class="result-title" id="resultTitle"></div>
+      <div class="result-msg" id="resultMsg"></div>
+      <div class="result-detail" id="resultDetail"></div>
+    </div>
+    <button type="button" class="result-ok-btn" id="resultOk">OK</button>
+  </div>
+</div>
+
+<!-- 確認（ver3.1）：削除の確認・送信後の元写真の扱い -->
+<div class="modal-bg" id="askModal">
+  <div class="rmodal">
+    <div class="result-box">
+      <div class="result-icon warn" id="askIcon">!</div>
+      <div class="result-title warn" id="askTitle"></div>
+      <div class="result-msg" id="askMsg"></div>
+    </div>
+    <div id="askBtns"></div>
   </div>
 </div>
 
@@ -200,9 +262,6 @@ button{font-family:inherit}
       <select id="o_layout"><option value="std">標準（全項目）</option><option value="simple">簡易（工事名・工種・内容）</option><option value="memo">メモ（工事名・内容）</option></select></div>
     <canvas id="setPrev" style="width:100%;max-width:360px;display:block;margin:8px auto 0"></canvas>
     <div class="row"><span>施工者の欄を表示（標準のみ）</span><input type="checkbox" class="sw" id="o_seko"></div>
-    <div class="row"><span>撮影日の書き方</span>
-      <select id="o_wareki"><option value="0">2026年12月16日</option><option value="1">令和8年12月16日</option></select></div>
-    <div class="row"><span>撮影日に曜日を付ける</span><input type="checkbox" class="sw" id="o_youbi"></div>
     <div class="row"><span>黒板の位置</span><button class="btn2" id="o_reset">左下に戻す</button></div>
 
     <div class="sec">保存</div>
@@ -225,7 +284,7 @@ button{font-family:inherit}
     <div id="hlist" style="margin-top:6px"></div>
     <div class="row"><span>タッチ確認モード（不具合調査用）</span><input type="checkbox" class="sw" id="o_dbg"></div>
     <button id="setDone2" style="width:100%;margin-top:20px;padding:16px;font-size:18px;font-weight:bold;border:none;border-radius:10px;background:#1e5638;color:#fff">閉じる</button>
-    <div class="note" style="margin-top:16px">現場写真カメラ ver2.8</div>
+    <div class="note" style="margin-top:16px">現場写真カメラ ver3.1</div>
   </div>
 </div>
 
@@ -468,7 +527,7 @@ stage.addEventListener('pointerup',e=>{
   stCount=Math.max(0,stCount-1);
   const tap=stTap&&Date.now()-stTap.t<600; stTap=null;
   if(!tap) return;
-  if(document.querySelector('.modal.on')) return;
+  if(document.querySelector('.modal.on,.modal-bg.open')) return;
   if(nearControl(e.clientX,e.clientY)) return; // ボタンの押し損ねで撮影しない
   $('shutter').onclick();
 });
@@ -483,7 +542,7 @@ function nearControl(x,y){
   });
 }
 // ボタンに触れた直後・画面を閉じた直後は、しばらくシャッターを受け付けない
-CONTROL_IDS.concat(['setDone','setDone2','editDone','qClose']).forEach(id=>['pointerdown','touchstart','touchend','click'].forEach(ev=>$(id).addEventListener(ev,e=>{e.stopPropagation();saveGuardUntil=Math.max(saveGuardUntil,Date.now()+800);},{passive:true})));
+CONTROL_IDS.concat(['setDone','setDone2','editDone','qClose','sBack','resultOk']).forEach(id=>['pointerdown','touchstart','touchend','click'].forEach(ev=>$(id).addEventListener(ev,e=>{e.stopPropagation();saveGuardUntil=Math.max(saveGuardUntil,Date.now()+800);},{passive:true})));
 stage.addEventListener('pointercancel',()=>{stCount=Math.max(0,stCount-1);stTap=null;});
 function mid(a){const n=a.length;return{x:a.reduce((s,o)=>s+o.x,0)/n,y:a.reduce((s,o)=>s+o.y,0)/n};}
 function dist(a){return a.length<2?0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);}
@@ -688,7 +747,7 @@ function renderQ(){
     const d=document.createElement('div'); d.className='qitem'+(qOff.has(r)?' off':'');
     const u=URL.createObjectURL(r.board); qUrls.push(u);
     const t=new Date(r.time);
-    d.innerHTML='<img src="'+u+'"><div class="qt">'+p2(t.getHours())+':'+p2(t.getMinutes())+':'+p2(t.getSeconds())+'</div><button class="qx">×</button>';
+    d.innerHTML='<img src="'+u+'"><div class="qt">'+p2(t.getHours())+':'+p2(t.getMinutes())+':'+p2(t.getSeconds())+'</div><button class="qx">×</button><div class="qf">'+(r.saved?'<span>スマホ保存済</span>':'')+(r.sent?'<span>送信済</span>':'')+'</div>';
     d.querySelector('.qx').onclick=()=>{ qOff.has(r)?qOff.delete(r):qOff.add(r); d.classList.toggle('off',qOff.has(r)); updQBtn(); };
     g.appendChild(d);
   });
@@ -698,10 +757,24 @@ function updQBtn(){
   const n=queue.length-qOff.size;
   $('qSave').textContent=n?n+'回分（'+n*2+'枚）を保存する'+(qOff.size?'／'+qOff.size+'回分は削除':''):qOff.size+'回分を削除する';
 }
-$('qSave').onclick=async()=>{
+// 確認画面（ver3.1）：buttons=[{label,cls,fn}]。ボタンを押した瞬間に fn を呼ぶ（共有メニューを開けるように）
+function ask(title,msgHtml,buttons,icon){
+  $('askIcon').textContent=icon||'!'; $('askTitle').textContent=title; $('askMsg').innerHTML=msgHtml;
+  const box=$('askBtns'); box.innerHTML='';
+  buttons.forEach(b=>{ const e=document.createElement('button'); e.className=b.cls||'b3'; e.textContent=b.label;
+    e.onclick=()=>{ $('askModal').classList.remove('open'); saveGuardUntil=Date.now()+800; b.fn&&b.fn(); }; box.appendChild(e); });
+  $('askModal').classList.add('open');
+}
+// ×を付けた写真があるときは、消す前に必ず確認する
+function confirmDrop(go){
+  if(!qOff.size) return go();
+  ask('× を付けた写真を削除します','× を付けた <b>'+qOff.size+' 回分</b>（黒板あり・元写真とも）は、<b>どこにも保存されずに削除</b>されます。<br>削除すると元に戻せません。',
+    [{label:'削除して進む',cls:'b2',fn:go},{label:'やめる（一覧に戻る）',cls:'b3'}]);
+}
+$('qSave').onclick=()=>confirmDrop(async()=>{
   saveGuardUntil=Infinity;
   try{ await saveAll(); } finally { saveGuardUntil=Date.now()+1500; }
-};
+});
 async function removeRecs(recs){
   const ids=recs.map(r=>r.id).filter(x=>x!=null);
   try{ await dbDo('readwrite',s=>{ids.forEach(id=>s.delete(id));}); }catch(e){}
@@ -720,10 +793,128 @@ async function saveAll(){
       return;
     }
   }
-  await removeRecs(recs.concat(drop));
-  closeQ();
-  toast((recs.length?recs.length*2+'枚を保存しました':'')+(drop.length?(recs.length?'／':'')+drop.length+'回分を削除しました':''));
+  await finishRecs(recs,'saved'); await removeRecs(drop);
+  if(!queue.length) closeQ(); else renderQ();
+  if(recs.length) showResult('ok','スマホへの保存が完了しました','写真 '+recs.length*2+' 枚（黒板あり・元写真）を保存しました。'+(drop.length?'<br>'+drop.length+'回分は削除しました。':''));
+  else toast(drop.length+'回分を削除しました');
 }
+// ===== demen写真（作業日報ツールと同じ場所）へ送る（ver3.0）=====
+// 送り先・送り方は作業日報ツール（https://ikemoto-paint.github.io/demen/）と同じ。GAS側の変更は不要。
+const DEMEN_GAS_URL="https://script.google.com/macros/s/AKfycbzGQhtJbfGimaZCylNWVYxyYLuZOT9u6h2eicz1ABE-HXhM6ywRj4uNd0XarifQtQLNGw/exec";
+const DEMEN_LS_KEY="demen_ikemoto_v1";   // 作業日報ツールがこのスマホに残している記録（入力者名・取引先・現場の候補）
+const SEND_TIMEOUT_MS=90000, SEND_BATCH_BYTES=6*1024*1024, SEND_BATCH_MAX=8;
+function demenStore(){ try{ return JSON.parse(localStorage.getItem(DEMEN_LS_KEY))||{}; }catch(e){ return {}; } }
+const cleanT=s=>String(s||'').replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim();
+function fillList(id,arr){ const dl=$(id); dl.innerHTML=''; [...new Set(arr.map(cleanT).filter(Boolean))].slice(0,200).forEach(v=>{ const o=document.createElement('option'); o.value=v; dl.appendChild(o); }); }
+function sendTargets(){ return queue.filter(r=>!qOff.has(r)&&!r.sent); } // 送信済みは二重に送らない
+$('qSend').onclick=()=>{
+  const recs=sendTargets(); if(!recs.length){ toast(queue.some(r=>r.sent)?'まだ送っていない写真はありません（送信済のみ）':'送る写真がありません'); return; }
+  const d=demenStore(), h=d.history||{};
+  fillList('dl_client',(h.client||[]).concat(opt.sendClients||[]));
+  fillList('dl_site',(opt.sendSites||[]).concat(h.site||[]));
+  $('s_op').value=opt.sendOperator||d.operator||'';
+  $('s_site').value=opt.sendSite||st.koji||'';
+  $('s_client').value=opt.sendClient||'';
+  if(!opt.sendSite&&st.koji){ const m=(d.siteClient||{})[cleanT(st.koji)]; if(m&&m.length) $('s_client').value=m[0]; }
+  $('s_info').textContent='黒板ありの写真 '+recs.length+' 枚を送ります（作業日：'+ymd(new Date(recs[0].time))+'）';
+  $('sendm').classList.add('on');
+};
+$('s_site').addEventListener('change',()=>{ const m=(demenStore().siteClient||{})[cleanT($('s_site').value)]; if(m&&m.length&&!cleanT($('s_client').value)) $('s_client').value=m[0]; });
+$('sBack').onclick=()=>{ document.activeElement&&document.activeElement.blur(); $('sendm').classList.remove('on'); };
+const blobB64=b=>new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result).split(',')[1]||''); fr.onerror=rej; fr.readAsDataURL(b); });
+async function postJson(payload){ // 作業日報ツールと同じ送り方（返事を読んで成功／失敗を判定）
+  const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),SEND_TIMEOUT_MS); let res;
+  try{ res=await fetch(DEMEN_GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload),signal:ctrl.signal}); }
+  catch(err){ clearTimeout(timer); if(err&&err.name==='AbortError') return {ok:false,reason:'timeout'}; return {ok:false,reason:'network',detail:String(err&&err.message||err)}; }
+  let json=null;
+  try{ json=await res.json(); }catch(err){ clearTimeout(timer); if(err&&err.name==='AbortError') return {ok:false,reason:'timeout'}; return {ok:false,reason:'server',detail:'返事を読み取れませんでした（HTTP '+res.status+'）'}; }
+  clearTimeout(timer);
+  if(json&&json.status==='ok') return {ok:true,data:json};
+  return {ok:false,reason:'server',detail:(json&&json.message)?String(json.message):'不明なエラー'};
+}
+$('sGo').onclick=()=>confirmDrop(sendDrive);
+async function sendDrive(){
+  const client=cleanT($('s_client').value), site=cleanT($('s_site').value), op=cleanT($('s_op').value);
+  const miss=[]; if(!client) miss.push('取引先名'); if(!site) miss.push('現場名'); if(!op) miss.push('入力者');
+  if(miss.length){ toast('未入力：'+miss.join('・')); return; }
+  document.activeElement&&document.activeElement.blur();
+  opt.sendClient=client; opt.sendSite=site; opt.sendOperator=op;
+  opt.sendClients=[client,...(opt.sendClients||[]).filter(x=>x!==client)].slice(0,50);
+  opt.sendSites=[site,...(opt.sendSites||[]).filter(x=>x!==site)].slice(0,50);
+  store('gc_opt',opt);
+  const recs=sendTargets(), drop=queue.filter(r=>qOff.has(r)), date=ymd(new Date(recs[0].time));
+  const btn=$('sGo'), org=btn.textContent; btn.disabled=true; saveGuardUntil=Infinity;
+  let saved=0, total=0, sent=[], fail=null;
+  try{
+    // 一度に送れる量に分けて送る
+    const batches=[]; let cur=[], size=0;
+    recs.forEach(r=>{ if(cur.length&&(cur.length>=SEND_BATCH_MAX||size+r.board.size>SEND_BATCH_BYTES)){ batches.push(cur); cur=[]; size=0; } cur.push(r); size+=r.board.size; });
+    if(cur.length) batches.push(cur);
+    for(let i=0;i<batches.length;i++){
+      btn.textContent='送信中…（'+(i+1)+'/'+batches.length+'）';
+      const b=batches[i], names=filesOf(b).filter((f,k)=>k%2===0).map(f=>f.name);
+      const photos=[]; for(let k=0;k<b.length;k++) photos.push({name:names[k],data:await blobB64(b[k].board),mime:'image/jpeg'});
+      const r=await postJson({mode:'savePhotos',kind:'写真のみ',client,site,date,operator:op,photos});
+      if(!r.ok){ fail=r; break; }
+      const sv=Number(r.data.saved), tt=Number(r.data.total)||b.length;
+      saved+=isNaN(sv)?tt:sv; total+=tt; sent.push(...b);
+      if(!isNaN(sv)&&sv<tt){ fail={partial:true}; break; }
+    }
+  } finally { btn.disabled=false; btn.textContent=org; saveGuardUntil=Date.now()+1500; }
+  // 結果の処理（ver3.1：送れた分は「送信済」の印を付けて一覧に残す。元写真の扱いは送信後に聞く）
+  sent.forEach(r=>{ r.sent=true; });
+  try{ await dbDo('readwrite',s=>{ sent.forEach(r=>{ if(r.id!=null) s.put(r); }); }); }catch(e){}
+  if(!fail){ await removeRecs(drop); }
+  $('sendm').classList.remove('on');
+  if(!queue.length) closeQ(); else renderQ();
+  afterResult=sent.length?()=>askOriginals(sent):null;
+  if(!fail){ showResult('ok','写真の送信が完了しました','写真 '+saved+' 枚を保存しました。'); return; }
+  if(fail.partial){ showResult('warn','一部の写真が保存できませんでした','写真 '+total+' 枚のうち、<b>'+saved+' 枚</b>しか保存できませんでした。<br>送れなかった写真は一覧に残しています。もう一度「demen写真へ送る」を押してください。'); return; }
+  const pre=sent.length?'写真 '+saved+' 枚は送信できました。残りの写真は一覧に残しています。<br>':'';
+  if(fail.reason==='timeout') showResult('warn','写真が送信できたか確認できませんでした',pre+'通信に時間がかかったため、結果を確認できませんでした。<br><b>先に「写真記録」シートやdemen写真フォルダで届いているか確認してから</b>、届いていなければ再度送信してください。<br>（そのまま送り直すと、二重に登録されることがあります）');
+  else showResult('ng','写真の送信ができませんでした',pre+'電波の良い場所で、再度送信してください。<br>写真はそのまま残しています。',fail.reason==='server'?fail.detail:'');
+}
+// 送信後：元写真（黒板なし）をスマホに保存するか聞く
+let afterResult=null;
+function askOriginals(recs){
+  recs=recs.filter(r=>queue.includes(r)); if(!recs.length) return;
+  ask('元写真（黒板なし）はどうしますか？','demen写真へは<b>黒板ありだけ</b>を送りました。<br>元写真（黒板なし） <b>'+recs.length+' 枚</b>は、まだこのツールの中にだけあります。',
+    [{label:'スマホに保存する（黒板あり・元写真）',cls:'b1',fn:()=>phoneSave(recs)},
+     {label:'あとで決める（一覧に残す）',cls:'b3',fn:()=>toast('一覧に「送信済」で残しています')},
+     {label:'保存せずに一覧から消す',cls:'b2',fn:()=>ask('元写真を消します','元写真 <b>'+recs.length+' 枚</b>は、どこにも保存されずに消えます。<br>元に戻せません。',
+        [{label:'消す',cls:'b2',fn:async()=>{ await removeRecs(recs); if(!queue.length) closeQ(); else renderQ(); toast('一覧から消しました'); }},{label:'やめる',cls:'b3',fn:()=>askOriginals(recs)}])}],'?');
+}
+// 指定した写真だけスマホに保存（ボタンを押した瞬間に共有メニューを開く）
+async function phoneSave(recs){
+  const files=filesOf(recs);
+  try{
+    if(useShare() && navigator.canShare && navigator.canShare({files})) await navigator.share({files});
+    else await downloadFiles(files);
+  }catch(e){
+    toast(e.name==='AbortError'?'保存を取りやめました（一覧に残しています）':'保存できませんでした：'+e.name+'（一覧に残しています）');
+    return;
+  }
+  await removeRecs(recs); if(!queue.length) closeQ(); else renderQ();
+  showResult('ok','スマホへの保存が完了しました','写真 '+files.length+' 枚（黒板あり・元写真）を保存しました。');
+}
+// 送信・保存のあとの後片付け：「一覧に残す」がオンなら印だけ付けて残す
+async function finishRecs(recs,flag){
+  if(!recs.length) return;
+  if($('qKeep').checked){
+    recs.forEach(r=>{ r[flag]=true; });
+    try{ await dbDo('readwrite',s=>{ recs.forEach(r=>{ if(r.id!=null) s.put(r); }); }); }catch(e){}
+    updateBadge();
+  } else await removeRecs(recs);
+}
+// 送信結果の表示（作業日報ツールと同じ見た目・OKを押すまで消えない）
+function showResult(type,title,msgHtml,detail){
+  const icon=$('resultIcon'); icon.className='result-icon '+type; icon.textContent=type==='ok'?'✓':(type==='ng'?'×':'!');
+  const t=$('resultTitle'); t.className='result-title '+type; t.textContent=title;
+  $('resultMsg').innerHTML=msgHtml||''; $('resultDetail').textContent=detail?('詳細：'+detail):'';
+  $('resultModal').classList.add('open');
+}
+$('resultOk').onclick=()=>{ $('resultModal').classList.remove('open'); saveGuardUntil=Date.now()+800; const f=afterResult; afterResult=null; if(f) f(); };
+
 loadQueue();
 if(st.dateFixed&&st.dateFixed!==ymd(new Date())) setTimeout(()=>toast('撮影日を '+dateStr(boardDate())+' に指定中です'),1500);
 if(!load('gc_hint19',false)){ setTimeout(()=>toast('黒板以外をタップで撮影／黒板をタップで入力'),800); store('gc_hint19',true); }
@@ -780,7 +971,7 @@ function openEdit(){
   FIELDS.forEach(k=>{const on=usesField(k)?'':'none'; const fw=$('f_'+k).parentElement; fw.style.display=on; if(fw.previousElementSibling) fw.previousElementSibling.style.display=on; });
   $('sekoBlock').style.display=usesField('seko')?'block':'none';
   $('dateBlock').style.display=hasDate(opt.boardLayout)?'block':'none';
-  $('f_dauto').checked=!st.dateFixed; $('f_date').value=st.dateFixed||ymd(new Date()); updDateUI();
+  $('o_wareki').value=opt.wareki?'1':'0'; $('o_youbi').checked=!!opt.youbi; $('f_dauto').checked=!st.dateFixed; $('f_date').value=st.dateFixed||ymd(new Date()); updDateUI();
   $('edit').classList.add('on'); drawEditPrev();
 }
 function ymd(d){ return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
@@ -792,7 +983,7 @@ $('editDone').onclick=()=>{ document.activeElement&&document.activeElement.blur(
 // ===== 設定 =====
 $('btnSet').onclick=()=>{
   $('o_color').value=opt.boardColor; $('o_layout').value=opt.boardLayout; drawSetPrev();
-  $('o_seko').checked=opt.showSeko; $('o_wareki').value=opt.wareki?'1':'0'; $('o_youbi').checked=!!opt.youbi; $('o_save').value=opt.saveMode;
+  $('o_seko').checked=opt.showSeko; $('o_save').value=opt.saveMode;
   $('o_url').value=opt.commonUrl||DEFAULT_COMMON_URL; showStat(); renderHist();
   $('setm').classList.add('on');
 };
@@ -830,8 +1021,8 @@ function drawSetPrev(){
   drawBoard(c.getContext('2d'),0,0,c.width,boardData());
 }
 function usesField(k){ const f=LAYOUT_FIELDS[opt.boardLayout]||LAYOUT_FIELDS.std; return f.includes(k)&&(k!=='seko'||opt.showSeko); }
-$('o_wareki').onchange=e=>{opt.wareki=e.target.value==='1';store('gc_opt',opt);drawSetPrev();};
-$('o_youbi').onchange=e=>{opt.youbi=e.target.checked;store('gc_opt',opt);drawSetPrev();};
+$('o_wareki').onchange=e=>{opt.wareki=e.target.value==='1';store('gc_opt',opt);drawEditPrev();e.target.blur();};
+$('o_youbi').onchange=e=>{opt.youbi=e.target.checked;store('gc_opt',opt);drawEditPrev();};
 $('o_save').onchange=e=>{opt.saveMode=e.target.value;store('gc_opt',opt);};
 $('o_reset').onclick=()=>{st.bx=null;st.by=null;st.bw=0.5;saveSt();toast('黒板を左下に戻しました');};
 $('o_field').onchange=renderHist;
